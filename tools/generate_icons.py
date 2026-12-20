@@ -19,7 +19,7 @@ import cairosvg
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE_NAME = "doce-pomar-v3"
+CACHE_NAME = "doce-pomar-v4"
 PNG_ASSETS = ["./apple-touch-icon.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"]
 
 
