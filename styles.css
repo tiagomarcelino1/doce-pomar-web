@@ -404,3 +404,4 @@ button:focus-visible { outline: 4px solid #ffffff; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+.message:empty { display: none; }
