@@ -81,11 +81,6 @@ function showMenu() {
   app.append(el(`<div class="stats">🪙 Moedas: ${save.coins} &nbsp; ⭐ Estrelas: ${totalStars()}/18</div>`));
   app.append(button('Jogar', '', () => startLevel(save.highestUnlocked)));
   app.append(button('Fases', 'green', showLevels));
-  const install = button('Instalar na tela inicial', 'purple', () => installApp(message));
-  install.id = 'install'; app.append(install);
-  app.append(button(save.adsRemoved ? 'Anúncios removidos ✓' : 'Remover anúncios', 'blue', () => {
-    message.textContent = 'Compra indisponível na versão web. Nenhum produto real está configurado.';
-  }));
   const message = el('<div class="message" role="status"></div>'); app.append(message);
   app.append(el('<p class="small">Progresso salvo neste aparelho. Depois da primeira abertura, jogue offline.</p>'));
   app.append(footer());
