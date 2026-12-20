@@ -198,7 +198,7 @@ function buttonIcon(text) {
   if (/fases|níveis|niveis|mapa/i.test(text)) return ICONS.map;
   if (/instalar/i.test(text)) return ICONS.install;
   if (/anúncio|anuncio|premium/i.test(text)) return ICONS.crown;
-  if (/voltar/i.test(text)) return ICONS.back;
+  if (/voltar|menu/i.test(text)) return ICONS.back;
   if (/reiniciar|de novo/i.test(text)) return ICONS.refresh;
   if (/desistir|sair/i.test(text)) return ICONS.flag;
   if (/loja|comprar/i.test(text)) return ICONS.basket;
