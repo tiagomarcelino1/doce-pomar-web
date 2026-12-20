@@ -1,10 +1,12 @@
 'use strict';
-/* Doce Pomar — camada visual própria (TM DEV): frutas vetoriais glossy,
-   cenário de pomar, HUD com ícones, poderes ilustrados e partículas.
+/* Doce Pomar — camada visual própria (TM DEV): frutas vetoriais glossy
+   (morango, manga, limão, açaí, mirtilo, maracujá), cenário de pomar,
+   HUD com ícones/objetivos, poderes ilustrados e partículas.
    Não altera as regras do jogo em app.js. */
 const FRUIT_NAMES = ['Morango', 'Manga', 'Limão', 'Açaí', 'Mirtilo', 'Maracujá'];
 const OLD_NAMES = ['Morango', 'Laranja', 'Limão', 'Uva', 'Mirtilo', 'Pêssego'];
 const FRUIT_COLORS = ['#ff4d5e', '#ffb703', '#f4d35e', '#7b2cbf', '#2196d3', '#9d4edd'];
+const GLYPH_KIND = { '♥': 0, '●': 1, '◆': 2, '✿': 3, '★': 4, '☀': 5, '✦': 6 };
 try { FRUITS.forEach((fruit, i) => { fruit.name = FRUIT_NAMES[i]; }); } catch (error) { /* app.js ainda não carregou */ }
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const DEFS = '<defs>'
@@ -80,11 +82,13 @@ const ICONS = {
   sound: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5ZM16 9a4.4 4.4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 function fruitKind(cell) {
+  const fruit = cell.querySelector('.fruit');
+  const glyph = fruit ? fruit.textContent.trim() : '';
+  if (Object.prototype.hasOwnProperty.call(GLYPH_KIND, glyph)) return GLYPH_KIND[glyph];
   const label = (cell.getAttribute('aria-label') || '') + ' ' + cell.textContent;
   for (let i = 0; i < FRUIT_NAMES.length; i++) {
     if (label.indexOf(FRUIT_NAMES[i]) >= 0 || label.indexOf(OLD_NAMES[i]) >= 0) return i;
   }
-  if (/arco|rainbow/i.test(label)) return 6;
   return -1;
 }
 function buildScene() {
@@ -115,14 +119,16 @@ function enhanceFruits(root) {
     fruit.style.background = 'none';
     fruit.style.boxShadow = 'none';
     fruit.innerHTML = kind === 6 ? RAINBOW_SVG : FRUIT_SVG[kind];
-    const match = /linha\s*(\d+).*coluna\s*(\d+)/i.exec(cell.getAttribute('aria-label') || '');
+    cell.setAttribute('aria-label', (kind === 6 ? 'Arco-íris' : FRUIT_NAMES[kind]) + ' — ' + (cell.getAttribute('aria-label') || ''));
+    const match = /Casa\s*(\d+)\s*,\s*(\d+)/i.exec(cell.getAttribute('aria-label') || '');
     if (match) fruit.style.animationDelay = ((Number(match[1]) + Number(match[2])) * 16) + 'ms';
   });
 }
 function objectiveChip(text) {
-  const clean = text.trim();
+  const raw = text.trim();
+  const clean = raw.replace(/^[•✓\s]+/, '');
   const count = /(\d+)\s*\/\s*(\d+)/.exec(clean);
-  const done = count && Number(count[1]) >= Number(count[2]);
+  const done = raw.indexOf('✓') >= 0 || (count && Number(count[1]) >= Number(count[2]));
   let icon = '<span class="obj-emoji">🎯</span>';
   for (let i = 0; i < FRUIT_NAMES.length; i++) {
     if (clean.indexOf(FRUIT_NAMES[i]) >= 0 || clean.indexOf(OLD_NAMES[i]) >= 0) icon = '<span class="obj-fruit">' + FRUIT_SVG[i] + '</span>';
@@ -130,32 +136,33 @@ function objectiveChip(text) {
   if (/gelo/i.test(clean)) icon = '<span class="obj-emoji">❄️</span>';
   if (/chiclete|goma/i.test(clean)) icon = '<span class="obj-emoji">🍬</span>';
   if (/ponto/i.test(clean)) icon = '<span class="obj-emoji">⭐</span>';
-  const label = clean.replace(FRUIT_NAMES[1], FRUIT_NAMES[1]).replace('Laranja', 'Manga').replace('Uva', 'Açaí').replace('Pêssego', 'Maracujá');
+  const label = clean.replace(/^Colete\s+/i, '').replace(/^Faça\s+/i, '')
+    .replace('Laranja', 'Manga').replace('Uva', 'Açaí').replace('Pêssego', 'Maracujá');
   return '<span class="obj-chip' + (done ? ' done' : '') + '">' + icon + '<span>' + label + '</span>' + (done ? '<b>✓</b>' : '') + '</span>';
 }
 let lastScore = null;
 function enhanceHud(root) {
   const hud = root.querySelector('.hud');
   if (!hud || hud.dataset.enhanced) return;
-  const text = hud.textContent.replace(/\s+/g, ' ');
+  const divs = Array.from(hud.children).map((d) => d.textContent.trim()).filter(Boolean);
+  const text = divs.join(' ');
   const moves = /Movimentos:\s*(\d+)/.exec(text);
   const points = /Pontos:\s*([\d.]+)/.exec(text);
-  const goal = /Meta:\s*([\d.]+)/.exec(text);
   if (!moves && !points) return;
   hud.dataset.enhanced = '1';
+  const coins = /🪙\s*([\d.]+)/.exec(text);
   const score = points ? Number(points[1].replace(/\./g, '')) : 0;
-  const target = goal ? Number(goal[1].replace(/\./g, '')) : 0;
+  const targetMatch = /Faça\s*([\d.]+)\s*pontos/i.exec(text);
+  const target = targetMatch ? Number(targetMatch[1].replace(/\./g, '')) : 0;
   const pct = target > 0 ? Math.min(100, Math.round(score * 100 / target)) : 0;
-  const stars = (text.match(/⭐/g) || []).length;
-  let objectives = '';
-  const objMatch = /Objetivos:\s*(.+)$/.exec(text);
-  if (objMatch) objectives = '<div class="objectives">' + objMatch[1].split('·').map(objectiveChip).join('') + '</div>';
+  const objectives = divs.length > 1
+    ? '<div class="objectives">' + divs.slice(1).map(objectiveChip).join('') + '</div>' : '';
   hud.innerHTML = '<div class="hud-top">'
     + '<span class="hud-chip moves"><i>' + ICONS.moves + '</i><small>Movimentos</small><strong>' + (moves ? moves[1] : '–') + '</strong></span>'
     + '<span class="hud-chip score"><i>' + ICONS.star + '</i><small>Pontos</small><strong>' + score.toLocaleString('pt-BR') + '</strong></span>'
-    + '<span class="hud-chip goal"><i>' + ICONS.target + '</i><small>Meta</small><strong>' + target.toLocaleString('pt-BR') + '</strong></span>'
+    + '<span class="hud-chip goal"><i><span class="coin-ico">🪙</span></i><small>Moedas</small><strong>' + (coins ? coins[1] : '0') + '</strong></span>'
     + '</div>'
-    + '<div class="progress" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + pct + '%"></span><em>' + '⭐'.repeat(stars) + '</em></div>'
+    + (target > 0 ? '<div class="progress" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + pct + '%"></span><em>🎯 ' + target.toLocaleString('pt-BR') + '</em></div>' : '')
     + objectives;
   if (lastScore !== null && score > lastScore) {
     const board = root.querySelector('.board');
@@ -178,11 +185,12 @@ function enhancePowers(root) {
   root.querySelectorAll('.powers button').forEach((button) => {
     if (button.dataset.enhanced) return;
     button.dataset.enhanced = '1';
-    const text = button.textContent.trim();
-    const count = /\((\d+)\)/.exec(text);
-    const label = text.replace(/\s*\(\d+\)\s*$/, '');
+    const text = button.textContent.replace(/\s+/g, ' ').trim();
+    const count = /x\s*(\d+)/i.exec(text);
+    const locked = /🔒/.test(text);
+    const label = text.replace(/x\s*\d+/i, '').replace('🔒', '').trim();
     button.innerHTML = '<span class="power-ico">' + powerIcon(text) + '</span><span class="power-label">' + label + '</span>'
-      + (count ? '<span class="power-count">' + count[1] + '</span>' : '');
+      + '<span class="power-count">' + (locked ? '🔒' : (count ? count[1] : '0')) + '</span>';
   });
 }
 function buttonIcon(text) {
@@ -239,6 +247,9 @@ function enhance() {
     enhancePowers(app);
     enhanceButtons(app);
     enhanceHero(app);
+    app.querySelectorAll('.message').forEach((message) => {
+      message.style.display = message.textContent.trim() ? '' : 'none';
+    });
   }
   enhancing = false;
 }
