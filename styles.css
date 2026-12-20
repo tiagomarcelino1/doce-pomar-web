@@ -455,8 +455,8 @@ body { position: fixed; inset: 0; margin: 0; }
 .hud-item { padding: 4px 6px; min-width: 0; }
 .board {
   flex: 0 0 auto;
-  width: min(96vw, 500px, calc(100dvh - 312px));
-  height: min(96vw, 500px, calc(100dvh - 312px));
+  width: min(96vw, 500px, calc(100dvh - 415px));
+  height: min(96vw, 500px, calc(100dvh - 415px));
   margin: 6px auto 2px; box-sizing: border-box;
   touch-action: none; overscroll-behavior: none;
   contain: layout paint; transform: translateZ(0); backface-visibility: hidden;
@@ -482,11 +482,12 @@ body { position: fixed; inset: 0; margin: 0; }
   .cell:hover .fruit, .power:hover, .btn:hover { transform: none !important; }
   .fruit { filter: none !important; }
 }
+body, #app, .scene { min-height: 100%; }
 @media (max-height: 720px) {
   #app > h2 { font-size: 18px; margin: 0 0 2px; }
   .hud { padding: 4px; gap: 4px; }
   .hud-item { padding: 2px 4px; }
-  .board { width: min(96vw, 500px, calc(100dvh - 272px)); height: min(96vw, 500px, calc(100dvh - 272px)); margin-top: 4px; }
+  .board { width: min(96vw, 500px, calc(100dvh - 385px)); height: min(96vw, 500px, calc(100dvh - 385px)); margin-top: 4px; }
   .message { min-height: 17px; font-size: 13px; }
   .power { padding: 3px 2px; }
   .row .btn { padding: 6px 14px; }

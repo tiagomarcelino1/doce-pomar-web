@@ -1,7 +1,7 @@
 // Doce Pomar (TM DEV) — cache offline do PWA.
 // Rede primeiro para HTML/JS/CSS/manifest (visual sempre atual),
 // cache como reserva offline; imagens direto do cache.
-const CACHE = 'doce-pomar-v7';
+const CACHE = 'doce-pomar-v8';
 const ASSETS = [
   './',
   './index.html',
