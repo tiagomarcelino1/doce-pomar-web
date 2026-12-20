@@ -1,12 +1,16 @@
 // Doce Pomar (TM DEV) — cache offline do PWA.
-const CACHE = 'doce-pomar-v2';
+const CACHE = 'doce-pomar-v3';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.webmanifest',
-  './icon.svg'
+  './icon.svg',
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-512.png',
 ];
 
 self.addEventListener('install', (event) => {
