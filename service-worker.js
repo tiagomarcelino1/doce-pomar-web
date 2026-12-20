@@ -1,5 +1,5 @@
 // Doce Pomar (TM DEV) — cache offline do PWA.
-const CACHE = 'doce-pomar-v4';
+const CACHE = 'doce-pomar-v5';
 const ASSETS = [
   './',
   './index.html',
