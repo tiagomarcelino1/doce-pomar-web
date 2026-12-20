@@ -405,3 +405,24 @@ button:focus-visible { outline: 4px solid #ffffff; outline-offset: 3px; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 .message:empty { display: none; }
+
+/* Quatro poderes em linha, selo de camadas e textos auxiliares */
+.powers { grid-template-columns: repeat(4, 1fr); }
+.powers button { min-height: 78px; font-size: .86rem; padding: 9px 3px 7px; }
+.power-ico { width: 38px; height: 38px; }
+.power-ico svg { width: 24px; height: 24px; }
+.cell .layers {
+  position: absolute; left: -2px; bottom: -4px; z-index: 3;
+  padding: 1px 6px; border-radius: 999px; border: 2px solid #fff;
+  background: linear-gradient(180deg, #7dd3fc, #0284c7);
+  color: #fff; font-size: .72rem; font-weight: 900;
+  box-shadow: 0 4px 9px rgba(2, 80, 130, .45);
+}
+.coin-ico { font-size: 19px; line-height: 1; }
+.small { font-size: .92rem; font-weight: 700; opacity: .86; }
+@media (max-width: 430px) {
+  .powers { gap: 6px; }
+  .powers button { font-size: .76rem; min-height: 72px; border-radius: 18px; }
+  .power-ico { width: 34px; height: 34px; }
+  .power-count { min-width: 25px; height: 25px; font-size: .84rem; }
+}
