@@ -3,11 +3,11 @@
 const W = 8, H = 8;
 const FRUITS = [
   { name: 'Morango', glyph: '♥', color: '#eb3852' },
-  { name: 'Laranja', glyph: '●', color: '#f58c29' },
+  { name: 'Manga', glyph: '●', color: '#f58c29' },
   { name: 'Limão', glyph: '◆', color: '#f2d93b' },
-  { name: 'Uva', glyph: '✿', color: '#8c4dd9' },
+  { name: 'Açaí', glyph: '✿', color: '#8c4dd9' },
   { name: 'Mirtilo', glyph: '★', color: '#4073f2' },
-  { name: 'Pêssego', glyph: '☀', color: '#fa9e8c' }
+  { name: 'Maracujá', glyph: '☀', color: '#fa9e8c' }
 ];
 const LEVELS = [
   { name: 'Primeira Colheita', moves: 22, kinds: 4, ice: 0, iceLayers: 0, gum: 0, gumLayers: 0, star2: 3500, star3: 6000,
