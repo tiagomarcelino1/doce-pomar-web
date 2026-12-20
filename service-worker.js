@@ -1,5 +1,7 @@
 // Doce Pomar (TM DEV) — cache offline do PWA.
-const CACHE = 'doce-pomar-v5';
+// Rede primeiro para HTML/JS/CSS/manifest (visual sempre atual),
+// cache como reserva offline; imagens direto do cache.
+const CACHE = 'doce-pomar-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -16,7 +18,9 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then((cache) => cache.addAll(ASSETS.map((asset) => new Request(asset, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -30,18 +34,25 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
-      const network = fetch(event.request)
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+  const isCode = /\.(?:html|js|css|webmanifest)$/.test(url.pathname) || url.pathname.endsWith('/');
+  if (isCode) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-cache' })
         .then((response) => {
-          if (response && response.ok && new URL(event.request.url).origin === self.location.origin) {
+          if (response && response.ok) {
             const copy = response.clone();
             caches.open(CACHE).then((cache) => cache.put(event.request, copy));
           }
           return response;
         })
-        .catch(() => cached || caches.match('./index.html'));
-      return cached || network;
-    })
+        .catch(() => caches.match(event.request, { ignoreSearch: true })
+          .then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+  event.respondWith(
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => cached || fetch(event.request))
   );
 });
