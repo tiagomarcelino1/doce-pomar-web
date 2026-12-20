@@ -426,3 +426,4 @@ button:focus-visible { outline: 4px solid #ffffff; outline-offset: 3px; }
   .power-ico { width: 34px; height: 34px; }
   .power-count { min-width: 25px; height: 25px; font-size: .84rem; }
 }
+.powers { margin-top: 18px; }.powers button { overflow: visible; }.power-count { top: -9px; }
