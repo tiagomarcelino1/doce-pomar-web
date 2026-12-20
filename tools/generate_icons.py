@@ -52,10 +52,10 @@ def render_pngs():
 def update_index():
     path = ROOT / "index.html"
     html = path.read_text(encoding="utf-8")
-    apple = '<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />'
-    html = re.sub(r'<link rel="apple-touch-icon"[^>]*/>', apple, html, count=1)
-    favicon = '<link rel="icon" href="icon.svg" type="image/svg+xml" />'
-    png_favicon = favicon + '\n    <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png" />'
+    apple = '<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">'
+    html = re.sub(r'<link rel="apple-touch-icon"[^>]*>', apple, html, count=1)
+    favicon = '<link rel="icon" href="icon.svg" type="image/svg+xml">'
+    png_favicon = favicon + '\n    <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">'
     html = html if 'href="icon-192.png"' in html else html.replace(favicon, png_favicon, 1)
     assert apple in html and 'href="icon-192.png"' in html
     path.write_text(html, encoding="utf-8")
@@ -83,7 +83,7 @@ def update_service_worker():
     assert count == 1, "nome do cache não encontrado"
     missing = [asset for asset in PNG_ASSETS if f"'{asset}'" not in worker]
     lines = "".join(f"  '{asset}',\n" for asset in missing)
-    worker, count = re.subn(r"([ \t]*'\./icon\.svg',\n)", r"\1" + lines, worker, count=1)
+    worker, count = re.subn(r"([ \t]*'\./icon\.svg'),?\n", r"\1,\n" + lines, worker, count=1)
     assert count == 1, "linha do icon.svg não encontrada nos assets"
     assert all(f"'{asset}'" in worker for asset in PNG_ASSETS)
     path.write_text(worker, encoding="utf-8")
