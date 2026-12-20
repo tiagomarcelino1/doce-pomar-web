@@ -466,3 +466,52 @@ function showLose() {
 }
 
 showMenu();
+
+/* iPhone/PWA: gesto preso ao tabuleiro, sem rolagem/bounce/zoom da página. */
+(() => {
+  const scrollable = '.screen, .modal, .modal-card, .dialog, .sheet, textarea, input, select';
+  let activePointer = null;
+  const lock = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); };
+  window.addEventListener('scroll', lock, { passive: true });
+  window.addEventListener('resize', lock, { passive: true });
+  window.addEventListener('orientationchange', () => setTimeout(lock, 50), { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', lock, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!(e.target instanceof Element) || !e.target.closest(scrollable)) e.preventDefault();
+  }, { passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(type =>
+    document.addEventListener(type, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('contextmenu', e => {
+    if (e.target instanceof Element && e.target.closest('.board')) e.preventDefault();
+  });
+  document.addEventListener('dblclick', e => {
+    if (e.target instanceof Element && e.target.closest('.board')) e.preventDefault();
+  });
+  document.addEventListener('pointerdown', e => {
+    const cell = e.target instanceof Element ? e.target.closest('.board .cell') : null;
+    if (!cell) return;
+    if (activePointer !== null && e.pointerId !== activePointer) {
+      e.preventDefault(); e.stopPropagation(); return;
+    }
+    activePointer = e.pointerId;
+    e.preventDefault();
+    try { cell.setPointerCapture(e.pointerId); } catch (_) {}
+  }, true);
+  const release = e => { if (e.pointerId === activePointer) activePointer = null; };
+  document.addEventListener('pointerup', release);
+  document.addEventListener('pointercancel', release);
+  /* Anti-duplicação: um HUD/tabuleiro/poderes/cena e um selo por célula. */
+  let queued = false;
+  const dedupe = () => {
+    queued = false;
+    ['.scene', '#app > .hud', '#app > .board', '#app > .powers'].forEach(sel =>
+      document.querySelectorAll(sel).forEach((el, i) => { if (i > 0) el.remove(); }));
+    document.querySelectorAll('.board .cell').forEach(cell =>
+      cell.querySelectorAll('.badge').forEach((badge, i) => { if (i > 0) badge.remove(); }));
+    document.querySelectorAll('.board img').forEach(img => { img.draggable = false; });
+  };
+  new MutationObserver(() => {
+    if (!queued) { queued = true; requestAnimationFrame(dedupe); }
+  }).observe(document.body, { childList: true, subtree: true });
+  lock();
+})();
