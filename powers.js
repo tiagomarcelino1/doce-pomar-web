@@ -236,7 +236,7 @@ renderCell = function (i) {
   const sig = [cell.f, cell.sp || '', cell.obs, cell.layer, cell.grass, cell.machine, sel ? 1 : 0, hint ? 1 : 0].join('|');
   if (cellSig[i] === sig) return;
   cellSig[i] = sig;
-  el.className = 'cell' + (sel ? ' selected' : '') + (hint ? ' hint' : '') + (cell.sp ? ' sp sp-' + cell.sp : '');
+  el.className = 'cell' + (cell.obs ? ' locked' : '') + (sel ? ' selected' : '') + (hint ? ' hint' : '') + (cell.sp ? ' sp sp-' + cell.sp : '');
   let html = '';
   if (cell.grass) html += '<span class="grass" aria-hidden="true"></span>' + (cell.grass > 1 ? '<b class="grass-badge">' + cell.grass + '</b>' : '');
   if (cell.f === RAINBOW_F) html += '<span class="fruit rainbow-fruit">🌈</span>';
@@ -273,7 +273,7 @@ gravity = function () {
     for (let r = write; r >= 0; r--) {
       const cell = G.board[r * COLS + c];
       if (!cell.obs && !cell.machine && cell.f < 0) {
-        cell.f = weightedFruit(); cell.sp = null; cellSig[r * COLS + c] = '';
+        cell.f = weightedFruit(G.cfg); cell.sp = null; cellSig[r * COLS + c] = '';
       }
     }
   }
@@ -322,7 +322,7 @@ clearCells = async function (set, cascade = 1, opts = {}) {
     const c = G.board[i];
     if (c.f === G.cfg.target) picked++;
     if (c.grass > 0) c.grass--;
-    gained += 60 * cascade + (c.sp ? POWER_BONUS[c.sp] : 0);
+    gained += 120 * cascade + (c.sp ? POWER_BONUS[c.sp] : 0);
   }
   for (const [i, cr] of creations) {
     if (G.board[i].grass > 0) G.board[i].grass--;
@@ -381,7 +381,7 @@ function swapPieces(a, b) {
   cellSig[a] = ''; cellSig[b] = '';
 }
 async function finishMove() {
-  await machineTick();
+  if (checkEnd()) return; machineTick();
   ensureMove();
   renderBoard();
   updateHUD();
@@ -390,7 +390,7 @@ async function finishMove() {
 trySwap = async function (a, b) {
   if (G.busy || G.over) return;
   G.busy = true;
-  G.selected = null; G.hintPair = null;
+  G.selected = -1; G.hintPair = null;
   const combo = isComboSwap(a, b);
   swapPieces(a, b);
   renderBoard();
@@ -421,7 +421,7 @@ async function activateSpecial(i) {
   if (G.busy || G.over || !G.board[i].sp) return;
   const kind = G.board[i].sp;
   G.busy = true;
-  G.selected = null; G.hintPair = null;
+  G.selected = -1; G.hintPair = null;
   G.movesLeft--;
   const { set, effects } = expandSpecials([i]);
   await clearCells(set, 1, { effects, label: POWER_ICON[kind] + ' ' + POWER_LABEL[kind] + '!' });
@@ -433,9 +433,9 @@ handleTap = function (i) {
   if (G.busy || G.over || !movable(G.board[i])) return;
   if (G.selected === i) {
     if (G.board[i].sp) { activateSpecial(i); return; }
-    G.selected = null; renderBoard(); return;
+    G.selected = -1; renderBoard(); return;
   }
-  if (G.selected !== null && cellsAdjacent(G.selected, i)) { trySwap(G.selected, i); return; }
+  if (G.selected >= 0 && cellsAdjacent(G.selected, i)) { trySwap(G.selected, i); return; }
   G.selected = i;
   G.hintPair = null;
   renderBoard();
@@ -475,13 +475,13 @@ function powerBanner(text) {
   banner.classList.add('show');
   setTimeout(() => banner.classList.remove('show'), 2400);
 }
-rainPower = async function () {
+rainPower = async function () { if (!G) return;
   if (G.busy || G.over) return;
   if (G.level < POWER_RAIN_FROM) { toast('🔒 Chuva de poder libera na fase ' + POWER_RAIN_FROM + '.'); return; }
   if (G.rainUsed) { toast('🌧️ Chuva de poder já usada nesta fase.'); return; }
   G.busy = true;
   G.rainUsed = true;
-  G.selected = null; G.hintPair = null;
+  G.selected = -1; G.hintPair = null;
   updateHUD();
   powerBanner('🌧️ CHUVA DE PODER!');
   const layer = document.getElementById('rainLayer');
@@ -624,7 +624,7 @@ gravity = function () {
       }
       for (; write > r; write--) {
         const target = G.board[write * COLS + c];
-        target.f = weightedFruit(); target.sp = null;
+        target.f = weightedFruit(G.cfg); target.sp = null;
         cellSig[write * COLS + c] = '';
         lastMoved.add(write * COLS + c);
       }
