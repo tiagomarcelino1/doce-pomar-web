@@ -1,34 +1,30 @@
 # Doce Pomar — TM DEV
 
-Versão web PWA jogável e instalável do Doce Pomar, por TM DEV.
+Versão web PWA jogável, instalável e offline do Doce Pomar, por TM DEV.
 
 **Jogar:** https://tiagomarcelino1.github.io/doce-pomar-web/
 
-## Visual
+## Versão 11 (protótipo match-3 aprovado)
 
-Arte própria em alta resolução: cenário de pomar ensolarado (céu, nuvens,
-colinas, árvores e folhas caindo), frutas vetoriais glossy — morango, manga,
-limão, açaí, mirtilo e maracujá —, tabuleiro premium de madeira, HUD com
-ícones de movimentos/pontos/moedas, objetivos com miniaturas das frutas,
-poderes ilustrados (martelo, embaralhar, +5 movimentos e bomba), animações
-e partículas de suco/estrelas ao combinar e pontuar.
+- **Frutas 3D glossy grandes**, preenchendo a célula e a tela (tabuleiro 8×8 responsivo, safe-area).
+- **Mapa de 500 fases em 10 regiões** (50 fases por região), com estrelas, cadeados e progresso salvo no aparelho — inclusive migração do progresso da versão anterior.
+- **Objetivos duplos balanceados**: colheita da fruta indicada **+** pontos. Fase 1: **38 morangos + 12.000 pontos em 24 jogadas**.
+- **Gelo, chiclete e chocolate em camadas numeradas**: a peça coberta fica **travada**; combinar frutas ao lado tira 1 camada.
+- **Capim** sob a fruta: combinar sobre ele para limpar.
+- **Máquina de chiclete** (fase 7+): **recobre uma fruta a cada 3 jogadas**; pode ser quebrada combinando ao lado.
+- **Chuva de poder** (fase 9+): colhe 14 frutas de uma vez, uma vez por fase.
+- **Tela travada**: sem rolagem/zoom durante o jogo (só o mapa rola por dentro) e tela mantida acesa.
+- **Arrastar otimizado**: Pointer Events + `requestAnimationFrame` + apenas `transform` nas duas frutas, sem redesenhar o tabuleiro durante o arrasto.
+- **PWA**: cache `doce-pomar-v11`, rede primeiro para HTML/JS/CSS e reserva offline; atualização automática ao abrir.
 
-- `app.js` — regras e telas do jogo.
-- `effects.js` — arte das frutas, cenário, HUD/poderes com ícones e partículas.
-- `styles.css` — visual premium e layout para iPhone (safe-area incluída).
+## Arquivos
 
-## Ícone no iPhone (atalho com a letra "D")
+- `index.html` — casca do PWA (assets `?v=11`).
+- `app.js` — jogo completo: mapa, fases, obstáculos, poderes e arrastar.
+- `styles.css` — visual glossy, tabuleiro em tela cheia e tela travada.
+- `service-worker.js` — cache offline v11.
+- `manifest.webmanifest` + ícones PNG/SVG — instalação na tela inicial.
 
-O iOS não aceita SVG como `apple-touch-icon`; por isso o atalho antigo caía
-para a letra inicial. Agora o projeto tem PNGs gerados a partir de
-`icon.svg`:
+## Ícone no iPhone
 
-- `apple-touch-icon.png` (180×180) — Tela de Início do iPhone;
-- `icon-192.png` e `icon-512.png` — manifest PWA;
-- `icon-maskable-512.png` — ícone maskable (zona segura).
-
-**Importante:** apague o atalho antigo com a letra "D" e adicione novamente
-pelo Safari (Compartilhar → Adicionar à Tela de Início) para o iPhone buscar
-o ícone novo. Para regenerar os PNGs, rode o workflow
-"Gerar ícones PNG do PWA" no GitHub Actions (ou
-`pip install cairosvg pillow && python tools/generate_icons.py`).
+Se um atalho antigo mostrar a letra “D”, apague-o e adicione novamente pelo Safari (Compartilhar → Adicionar à Tela de Início). Para regenerar os PNGs, rode o workflow “Gerar ícones PNG do PWA” no GitHub Actions.
