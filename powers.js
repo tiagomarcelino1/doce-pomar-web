@@ -598,3 +598,42 @@ window.DocePomar = Object.assign(window.DocePomar || {}, {
   }
   toast('🧪 Testes v13: ' + passed + '/' + results.length + ' ✓');
 })();
+
+/* Gravidade por trecho (como a v12): cada trecho entre obstáculos/máquina
+   compacta e reabastece sozinho — inclusive abaixo de obstáculo — levando
+   o especial junto e marcando lastMoved para a animação de queda. */
+gravity = function () {
+  lastMoved = new Set();
+  for (let c = 0; c < COLS; c++) {
+    let segBottom = ROWS - 1;
+    for (let r = ROWS - 1; r >= -1; r--) {
+      const boundary = r < 0 || G.board[r * COLS + c].obs || G.board[r * COLS + c].machine;
+      if (!boundary) continue;
+      const pieces = [];
+      for (let rr = segBottom; rr > r; rr--) {
+        const cell = G.board[rr * COLS + c];
+        if (cell.f >= 0) pieces.push({ f: cell.f, sp: cell.sp || null });
+      }
+      let write = segBottom;
+      for (const piece of pieces) {
+        const target = G.board[write * COLS + c];
+        target.f = piece.f; target.sp = piece.sp;
+        cellSig[write * COLS + c] = '';
+        lastMoved.add(write * COLS + c);
+        write--;
+      }
+      for (; write > r; write--) {
+        const target = G.board[write * COLS + c];
+        target.f = weightedFruit(); target.sp = null;
+        cellSig[write * COLS + c] = '';
+        lastMoved.add(write * COLS + c);
+      }
+      segBottom = r - 1;
+    }
+  }
+};
+const clearCellsWithDrop = clearCells;
+clearCells = async function (...args) {
+  await clearCellsWithDrop(...args);
+  lastMoved.forEach((i) => cellEls[i].classList.add('drop'));
+};
