@@ -109,7 +109,13 @@ function buildScene() {
   }
   document.body.insertBefore(scene, document.body.firstChild);
 }
-function enhanceFruits(root) {
+// Pre-render: cada SVG e parseado 1x e clonado nas celulas (sem innerHTML por render).
+  const fruitTemplates = [];
+  function fruitTemplate(kind) {
+    if (!fruitTemplates[kind]) { const t = document.createElement('template'); t.innerHTML = kind === 6 ? RAINBOW_SVG : FRUIT_SVG[kind]; fruitTemplates[kind] = t.content.firstElementChild; }
+    return fruitTemplates[kind];
+  }
+  function enhanceFruits(root) {
   root.querySelectorAll('.cell').forEach((cell) => {
     const fruit = cell.querySelector('.fruit');
     if (!fruit || fruit.classList.contains('art')) return;
@@ -118,10 +124,10 @@ function enhanceFruits(root) {
     fruit.classList.add('art');
     fruit.style.background = 'none';
     fruit.style.boxShadow = 'none';
-    fruit.innerHTML = kind === 6 ? RAINBOW_SVG : FRUIT_SVG[kind];
+    fruit.replaceChildren(fruitTemplate(kind).cloneNode(true));
     cell.setAttribute('aria-label', (kind === 6 ? 'Arco-íris' : FRUIT_NAMES[kind]) + ' — ' + (cell.getAttribute('aria-label') || ''));
     const match = /Casa\s*(\d+)\s*,\s*(\d+)/i.exec(cell.getAttribute('aria-label') || '');
-    if (match) fruit.style.animationDelay = ((Number(match[1]) + Number(match[2])) * 16) + 'ms';
+    if (match) fruit.style.animationDelay = ((Number(match[1]) + Number(match[2])) * 5) + 'ms';
   });
 }
 function objectiveChip(text) {
@@ -168,7 +174,7 @@ function enhanceHud(root) {
     const board = root.querySelector('.board');
     if (board) {
       const rect = board.getBoundingClientRect();
-      burst(rect.left + rect.width / 2, rect.top + rect.height / 2, FRUIT_COLORS, Math.min(70, 26 + (score - lastScore) / 12));
+      burst(rect.left + rect.width / 2, rect.top + rect.height / 2, FRUIT_COLORS, Math.min(26, 10 + (score - lastScore) / 24));
       floatText('+' + (score - lastScore).toLocaleString('pt-BR'), rect.left + rect.width / 2, rect.top + 34);
     }
   }
@@ -347,13 +353,13 @@ document.addEventListener('click', (event) => {
   if (cell) {
     const rect = cell.getBoundingClientRect();
     const kind = fruitKind(cell);
-    burst(rect.left + rect.width / 2, rect.top + rect.height / 2, kind >= 0 && kind < 6 ? [FRUIT_COLORS[kind], '#ffffff', '#ffd60a'] : FRUIT_COLORS, 18);
+    burst(rect.left + rect.width / 2, rect.top + rect.height / 2, kind >= 0 && kind < 6 ? [FRUIT_COLORS[kind], '#ffffff', '#ffd60a'] : FRUIT_COLORS, 8);
     return;
   }
   const power = event.target.closest('.powers button');
   if (power) {
     const rect = power.getBoundingClientRect();
-    burst(rect.left + rect.width / 2, rect.top + rect.height / 2, ['#ffd60a', '#ffffff', '#ff8fab'], 30);
+    burst(rect.left + rect.width / 2, rect.top + rect.height / 2, ['#ffd60a', '#ffffff', '#ff8fab'], 16);
     const board = document.querySelector('.board');
     if (board && /bomba|martelo/i.test(power.textContent)) {
       board.classList.remove('shake');
@@ -366,5 +372,18 @@ buildScene();
 enhance();
 const appRoot = document.getElementById('app');
 if (appRoot) {
-  new MutationObserver(() => requestAnimationFrame(enhance)).observe(appRoot, { childList: true, subtree: true });
+  // Debounce via rAF + desconecta durante o enhance p/ nao se auto-disparar
+  // e revarrer o DOM inteiro a cada mutacao.
+  let enhanceQueued = false;
+  const observer = new MutationObserver(() => {
+    if (enhanceQueued) return;
+    enhanceQueued = true;
+    requestAnimationFrame(() => {
+      enhanceQueued = false;
+      observer.disconnect();
+      enhance();
+      observer.observe(appRoot, { childList: true, subtree: true });
+    });
+  });
+  observer.observe(appRoot, { childList: true, subtree: true });
 }
