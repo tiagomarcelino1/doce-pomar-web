@@ -1,9 +1,9 @@
 'use strict';
-/* Doce Pomar — TM DEV · PWA v12 (protótipo match-3 aprovado)
+/* Doce Pomar — TM DEV · PWA v13 (poderes de combinação em powers.js)
    Frutas 3D glossy grandes, mapa de 500 fases em regiões, obstáculos em
    camadas numeradas travando a peça coberta, capim, máquina de chiclete
-   que recobre a cada 3 jogadas e chuva de poder a partir da fase 9. */
-const ROWS = 8, COLS = 8, TOTAL_LEVELS = 500, VERSION = 12;
+   que recobre a cada 3 jogadas e chuva de poder descendo a tela a partir da fase 10. */
+const ROWS = 8, COLS = 8, TOTAL_LEVELS = 500, VERSION = 13;
 const SAVE_KEY = 'doce-pomar-save-v11';
 const OLD_SAVE_KEY = 'doce-pomar-save-v1';
 const $ = (s, el) => (el || document).querySelector(s);
@@ -45,7 +45,7 @@ const REGIONS = [
   ['Lagoa Azul', '💧', '#7dd3fc', '#0284c7'], ['Campos de Capim', '🌿', '#bef264', '#65a30d'],
   ['Montanha de Chocolate', '🍫', '#d6a05a', '#92400e'], ['Reino do Pomar', '👑', '#fcd34d', '#b45309'],
 ];
-const INTRO = { 2: '🧊 Novo: gelo! Combine ao lado para quebrar as camadas numeradas.', 3: '🌿 Novo: capim! Combine frutas sobre ele para limpar.', 4: '🫧 Novo: chiclete! A peça coberta fica travada.', 5: '🍫 Novo: chocolate em camadas! Combine ao lado para derreter.', 7: '🍬 A máquina de chiclete recobre uma fruta a cada 3 jogadas!', 9: '🌧️ Novo poder: Chuva de Frutas, uma vez por fase!' };
+const INTRO = { 2: '🧊 Novo: gelo! Combine ao lado para quebrar as camadas numeradas.', 3: '🌿 Novo: capim! Combine frutas sobre ele para limpar.', 4: '🫧 Novo: chiclete! A peça coberta fica travada.', 5: '🍫 Novo: chocolate em camadas! Combine ao lado para derreter.', 7: '🍬 A máquina de chiclete recobre uma fruta a cada 3 jogadas!', 10: '🌧️ Novo poder: Chuva de poder descendo a tela, uma vez por fase!' };
 
 function levelConfig(n) {
   n = clamp(Math.round(n) || 1, 1, TOTAL_LEVELS);
@@ -63,7 +63,7 @@ function levelConfig(n) {
     gum: n >= 4 ? Math.min(7, 1 + Math.ceil(n / 5)) : 0,
     chocolate: n >= 5 ? Math.min(7, 1 + Math.ceil(n / 6)) : 0,
     machines: n >= 7 ? (n >= 150 ? 2 : 1) : 0,
-    rain: n >= 9,
+    rain: n >= 10,
   };
 }
 function mulberry(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -316,7 +316,7 @@ function updateHUD() {
   $('#obstacleChips').innerHTML = chips.map((c) => '<span>' + c + '</span>').join('');
   const rain = $('#rainBtn');
   rain.disabled = !cfg.rain || G.rainUsed || G.over;
-  rain.textContent = !cfg.rain ? '🌧️ Chuva · fase 9+' : G.rainUsed ? '🌧️ Chuva usada' : '🌧️ Chuva de poder (1)';
+  rain.textContent = !cfg.rain ? '🌧️ Chuva · fase 10+' : G.rainUsed ? '🌧️ Chuva usada' : '🌧️ Chuva de poder (1)';
 }
 function floatScore(text) { const el = $('#scoreFloat'); el.textContent = text; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
 
@@ -568,8 +568,8 @@ if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController && !sessionStorage.getItem('doce-pomar-updated-v12')) {
-      sessionStorage.setItem('doce-pomar-updated-v12', '1'); location.reload();
+    if (hadController && !sessionStorage.getItem('doce-pomar-updated-v13')) {
+      sessionStorage.setItem('doce-pomar-updated-v13', '1'); location.reload();
     }
   });
 }
