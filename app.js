@@ -568,8 +568,8 @@ if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController && !sessionStorage.getItem('doce-pomar-updated-v11')) {
-      sessionStorage.setItem('doce-pomar-updated-v11', '1'); location.reload();
+    if (hadController && !sessionStorage.getItem('doce-pomar-updated-v12')) {
+      sessionStorage.setItem('doce-pomar-updated-v12', '1'); location.reload();
     }
   });
 }
