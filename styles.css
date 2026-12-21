@@ -45,7 +45,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .objectives{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .objective{display:flex;align-items:center;gap:8px;background:#ffffffdf;border:2px solid #fff;border-radius:16px;padding:6px 9px;box-shadow:0 4px 0 #0002;min-width:0}
 .objective>div{flex:1;min-width:0}.objective small{display:block;font-size:10px;font-weight:1000;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.objective strong{font-size:17px;line-height:1.1;white-space:nowrap}
+.objective strong{font-size:clamp(14px,4.4vw,17px);line-height:1.1;white-space:nowrap}
 .obj-icon{width:40px;height:40px;flex:0 0 auto;filter:drop-shadow(0 3px 3px #0004)}
 .star-icon{display:grid;place-items:center;font-size:34px}
 .bar{height:8px;background:#d9e8cf;border-radius:99px;overflow:hidden;margin-top:3px}.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#22c55e,#a3e635);transition:width .35s ease}
@@ -55,7 +55,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .chips span{background:#14532dd9;color:#fff;border:1px solid #ffffff88;border-radius:999px;padding:4px 9px;font-size:12.5px;font-weight:900;box-shadow:0 2px 6px #0003}
 /* ---------- Tabuleiro: fruta preenche a célula e a tela ---------- */
 .board-wrap{position:relative;flex:1;min-height:0;display:grid;place-items:center;width:100%}
-#board{--board:min(calc(100vw - 10px),calc(100dvh - 238px),600px);width:var(--board);height:var(--board);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);gap:2px;padding:4px;border-radius:20px;background:linear-gradient(160deg,#166534e8,#14532df2);border:3px solid #ffffffaa;box-shadow:0 14px 34px #14532d66,inset 0 2px 0 #fff8;touch-action:none;overscroll-behavior:none}
+#board{--board:min(calc(100vw - 10px),calc(100dvh - 262px),600px);width:var(--board);height:var(--board);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);gap:2px;padding:4px;border-radius:20px;background:linear-gradient(160deg,#166534e8,#14532df2);border:3px solid #ffffffaa;box-shadow:0 14px 34px #14532d66,inset 0 2px 0 #fff8;touch-action:none;overscroll-behavior:none}
 .cell{position:relative;border:0;border-radius:24%;padding:0;margin:0;background:radial-gradient(circle at 50% 38%,#ffffff30,#ffffff12 68%,#00000012);overflow:visible;-webkit-tap-highlight-color:transparent;touch-action:none}
 .cell:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 .cell.selected{background:#fff8;box-shadow:inset 0 0 0 3px #fff,0 0 0 2px #f43f5e;z-index:4}
@@ -108,6 +108,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .modal-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
 .modal-actions button{border:2px solid #bbf7d0;border-radius:15px;padding:12px 16px;font-weight:1000;background:#fff;box-shadow:0 4px 0 #a7c4a0}
 .modal-actions .primary{background:linear-gradient(180deg,#fb7185,#e11d48);color:#fff;border-color:#fff;box-shadow:0 5px 0 #881337}
-@media (max-height:700px){#board{--board:min(calc(100vw - 10px),calc(100dvh - 218px),600px)}.icon-btn{width:42px;height:42px}.hud-title strong{font-size:19px}.moves-box strong{font-size:23px}.obj-icon{width:34px;height:34px}.objective strong{font-size:15px}.chips{min-height:25px}.power{padding:9px 6px}}
+@media (max-height:700px){#board{--board:min(calc(100vw - 10px),calc(100dvh - 240px),600px)}.icon-btn{width:42px;height:42px}.hud-title strong{font-size:19px}.moves-box strong{font-size:23px}.obj-icon{width:34px;height:34px}.objective strong{font-size:15px}.chips{min-height:25px}.power{padding:9px 6px}}
 @media (orientation:landscape) and (max-height:560px){.objectives{position:absolute;left:8px;top:70px;width:210px;grid-template-columns:1fr}.chips{display:none}#board{--board:min(calc(100vw - 250px),calc(100dvh - 128px),600px)}.game-actions{width:min(520px,calc(100vw - 240px));margin-left:auto}}
-@media (prefers-reduced-motion:reduce){.node.current,.moves-box.low,.cell.hint{animation:none}}
+@media (max-width:380px){.brand-fruit{width:44px;height:44px}.brand h1{font-size:25px}.brand p{font-size:11px}.pill{padding:7px 8px;font-size:13px}.moves-box{min-width:64px}.hud-title strong{font-size:19px}.obj-icon{width:34px;height:34px}.power{font-size:14px}} @media (prefers-reduced-motion:reduce){.node.current,.moves-box.low,.cell.hint{animation:none}}
