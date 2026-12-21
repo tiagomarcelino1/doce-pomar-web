@@ -1,574 +1,578 @@
 'use strict';
-/* Doce Pomar — TM DEV. Versão web PWA jogável, offline e com progresso local. */
-const W = 8, H = 8;
+/* Doce Pomar — TM DEV · PWA v11 (protótipo match-3 aprovado)
+   Frutas 3D glossy grandes, mapa de 500 fases em regiões, obstáculos em
+   camadas numeradas travando a peça coberta, capim, máquina de chiclete
+   que recobre a cada 3 jogadas e chuva de poder a partir da fase 9. */
+const ROWS = 8, COLS = 8, TOTAL_LEVELS = 500, VERSION = 11;
+const SAVE_KEY = 'doce-pomar-save-v11';
+const OLD_SAVE_KEY = 'doce-pomar-save-v1';
+const $ = (s, el) => (el || document).querySelector(s);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = (n) => n.toLocaleString('pt-BR');
+
 const FRUITS = [
-  { name: 'Morango', glyph: '♥', color: '#eb3852' },
-  { name: 'Manga', glyph: '●', color: '#f58c29' },
-  { name: 'Limão', glyph: '◆', color: '#f2d93b' },
-  { name: 'Açaí', glyph: '✿', color: '#8c4dd9' },
-  { name: 'Mirtilo', glyph: '★', color: '#4073f2' },
-  { name: 'Maracujá', glyph: '☀', color: '#fa9e8c' }
+  { name: 'Morango', plural: 'morangos', light: '#ffb3c2', main: '#f43f5e', dark: '#be123c' },
+  { name: 'Manga', plural: 'mangas', light: '#fde68a', main: '#f59e0b', dark: '#c2410c' },
+  { name: 'Limão', plural: 'limões', light: '#fef9c3', main: '#facc15', dark: '#a16207' },
+  { name: 'Açaí', plural: 'açaís', light: '#d8b4fe', main: '#8b5cf6', dark: '#5b21b6' },
+  { name: 'Mirtilo', plural: 'mirtilos', light: '#bfdbfe', main: '#3b82f6', dark: '#1e3a8a' },
+  { name: 'Maracujá', plural: 'maracujás', light: '#fbcfe8', main: '#a855f7', dark: '#701a75' },
 ];
-const LEVELS = [
-  { name: 'Primeira Colheita', moves: 22, kinds: 4, ice: 0, iceLayers: 0, gum: 0, gumLayers: 0, star2: 3500, star3: 6000,
-    objectives: [{ type: 'score', target: 2500 }, { type: 'fruit', fruit: 0, target: 18 }] },
-  { name: 'Gelo no Pomar', moves: 24, kinds: 5, ice: 8, iceLayers: 1, gum: 0, gumLayers: 0, star2: 4500, star3: 7500,
-    objectives: [{ type: 'ice', target: 8 }, { type: 'score', target: 3000 }] },
-  { name: 'Chiclete Grudento', moves: 26, kinds: 5, ice: 6, iceLayers: 1, gum: 8, gumLayers: 1, star2: 5500, star3: 9000,
-    objectives: [{ type: 'gum', target: 8 }, { type: 'fruit', fruit: 3, target: 22 }] },
-  { name: 'Festa das Frutas', moves: 26, kinds: 6, ice: 10, iceLayers: 2, gum: 6, gumLayers: 1, star2: 7000, star3: 11000,
-    objectives: [{ type: 'ice', target: 16 }, { type: 'score', target: 5000 }] },
-  { name: 'Pomar Congelado', moves: 28, kinds: 6, ice: 12, iceLayers: 2, gum: 10, gumLayers: 2, star2: 8500, star3: 13000,
-    objectives: [{ type: 'gum', target: 16 }, { type: 'fruit', fruit: 4, target: 28 }] },
-  { name: 'Grande Colheita', moves: 30, kinds: 6, ice: 14, iceLayers: 3, gum: 12, gumLayers: 2, star2: 10000, star3: 16000,
-    objectives: [{ type: 'score', target: 8000 }, { type: 'ice', target: 24 }, { type: 'gum', target: 18 }] }
+const LEAF = '<path d="M50 16 C42 4 28 2 18 8 C26 18 40 21 50 16 C60 21 74 18 82 8 C72 2 58 4 50 16Z" fill="#22c55e" stroke="#15803d" stroke-width="2"/>';
+const SHINE = '<ellipse cx="35" cy="31" rx="17" ry="9" transform="rotate(-28 35 31)" fill="#fff" opacity=".55"/>';
+function fruitSVG(i) {
+  const g = 'url(#fg' + i + ')', st = ' stroke="rgba(60,10,30,.18)" stroke-width="2"';
+  let body = '';
+  if (i === 0) body = '<path d="M50 95 C22 74 13 50 22 33 C31 17 69 17 78 33 C87 50 78 74 50 95Z" fill="' + g + '"' + st + '/>' + LEAF +
+    '<g fill="#fff7ed" opacity=".9"><ellipse cx="36" cy="45" rx="2.4" ry="3.6"/><ellipse cx="52" cy="42" rx="2.4" ry="3.6"/><ellipse cx="66" cy="48" rx="2.4" ry="3.6"/><ellipse cx="43" cy="62" rx="2.4" ry="3.6"/><ellipse cx="59" cy="64" rx="2.4" ry="3.6"/><ellipse cx="50" cy="79" rx="2.4" ry="3.6"/></g>';
+  else if (i === 1) body = '<ellipse cx="50" cy="55" rx="36" ry="42" transform="rotate(-16 50 55)" fill="' + g + '"' + st + '/>' + LEAF;
+  else if (i === 2) body = '<ellipse cx="50" cy="52" rx="45" ry="32" transform="rotate(-26 50 52)" fill="' + g + '"' + st + '/><circle cx="88" cy="31" r="7" fill="' + g + '"' + st + '/><circle cx="12" cy="73" r="7" fill="' + g + '"' + st + '/>' + LEAF;
+  else if (i === 3) body = '<circle cx="35" cy="40" r="25" fill="' + g + '"' + st + '/><circle cx="66" cy="40" r="25" fill="' + g + '"' + st + '/><circle cx="50" cy="67" r="28" fill="' + g + '"' + st + '/>' + LEAF;
+  else if (i === 4) body = '<circle cx="50" cy="56" r="40" fill="' + g + '"' + st + '/><path d="M50 34 l4 8 9-3-6 8 8 5-10 2-1 9-5-8-9 3 5-8-8-5 10-1z" fill="#172554" opacity=".75"/>' + LEAF;
+  else body = '<ellipse cx="50" cy="55" rx="38" ry="42" transform="rotate(14 50 55)" fill="' + g + '"' + st + '/><ellipse cx="50" cy="57" rx="27" ry="32" transform="rotate(14 50 57)" fill="#fde047"/><g fill="#854d0e"><circle cx="42" cy="45" r="2.6"/><circle cx="58" cy="50" r="2.6"/><circle cx="47" cy="63" r="2.6"/><circle cx="60" cy="70" r="2.6"/><circle cx="40" cy="74" r="2.6"/></g>' + LEAF;
+  return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' + body + SHINE + '</svg>';
+}
+const FRUIT_SVG = FRUITS.map((_, i) => fruitSVG(i));
+const GRADIENT_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
+  FRUITS.map((f, i) => '<radialGradient id="fg' + i + '" cx="34%" cy="26%" r="82%"><stop offset="0%" stop-color="' + f.light + '"/><stop offset="52%" stop-color="' + f.main + '"/><stop offset="100%" stop-color="' + f.dark + '"/></radialGradient>').join('') +
+  '</defs></svg>';
+
+const REGIONS = [
+  ['Pomar Inicial', '🌳', '#86efac', '#16a34a'], ['Vale do Morango', '🍓', '#fda4af', '#e11d48'],
+  ['Colinas do Limão', '🍋', '#fde68a', '#d97706'], ['Rio do Açaí', '🫐', '#c4b5fd', '#7c3aed'],
+  ['Bosque da Manga', '🥭', '#fdba74', '#ea580c'], ['Serra do Maracujá', '🌺', '#f0abfc', '#a21caf'],
+  ['Lagoa Azul', '💧', '#7dd3fc', '#0284c7'], ['Campos de Capim', '🌿', '#bef264', '#65a30d'],
+  ['Montanha de Chocolate', '🍫', '#d6a05a', '#92400e'], ['Reino do Pomar', '👑', '#fcd34d', '#b45309'],
 ];
-const POWERS = ['Martelo', 'Embaralhar', '+5 mov.', 'Bomba'];
-const SAVE_KEY = 'doce-pomar-save-v1';
-const app = document.getElementById('app');
-let deferredInstallPrompt = null;
+const INTRO = { 2: '🧊 Novo: gelo! Combine ao lado para quebrar as camadas numeradas.', 3: '🌿 Novo: capim! Combine frutas sobre ele para limpar.', 4: '🫧 Novo: chiclete! A peça coberta fica travada.', 5: '🍫 Novo: chocolate em camadas! Combine ao lado para derreter.', 7: '🍬 A máquina de chiclete recobre uma fruta a cada 3 jogadas!', 9: '🌧️ Novo poder: Chuva de Frutas, uma vez por fase!' };
+
+function levelConfig(n) {
+  n = clamp(Math.round(n) || 1, 1, TOTAL_LEVELS);
+  const region = Math.floor((n - 1) / 50);
+  const types = n === 1 ? 4 : n < 16 ? 5 : 6;
+  const moves = n === 1 ? 24 : 24 + Math.min(8, Math.floor((n - 1) / 25)) + (n % 5 === 0 ? 2 : 0);
+  return {
+    level: n, region, regionName: REGIONS[region][0], types,
+    target: (n - 1) % types,
+    moves,
+    harvest: n === 1 ? 38 : 28 + Math.min(22, Math.floor((n - 1) / 10)) + (n % 5 === 0 ? 5 : 0),
+    score: n === 1 ? 12000 : Math.round((moves * 520 + (n - 1) * 35) / 500) * 500,
+    ice: n >= 2 ? Math.min(10, 2 + Math.ceil(n / 4)) : 0,
+    grass: n >= 3 ? Math.min(16, 4 + Math.ceil(n / 3)) : 0,
+    gum: n >= 4 ? Math.min(9, 1 + Math.ceil(n / 5)) : 0,
+    chocolate: n >= 5 ? Math.min(9, 1 + Math.ceil(n / 6)) : 0,
+    machines: n >= 7 ? (n >= 150 ? 2 : 1) : 0,
+    rain: n >= 9,
+  };
+}
+function mulberry(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function weightedFruit(cfg, rnd) {
+  const r = (rnd || Math.random)();
+  if (r < 0.34) return cfg.target; // fruta do objetivo aparece mais: colheita viável
+  let f = Math.floor(((r - 0.34) / 0.66) * (cfg.types - 1));
+  if (f >= cfg.target) f++;
+  return clamp(f, 0, cfg.types - 1);
+}
+
 let save = loadSave();
-let game = null; let boardCache = null;
-// tabuleiro reutilizado entre renders (sem recriar 64 celulas/listeners)
-
 function loadSave() {
-  const fallback = { coins: 150, highestUnlocked: 1, stars: [0,0,0,0,0,0], best: [0,0,0,0,0,0],
-    inventory: [2,1,1,1], adsRemoved: false };
+  const base = { unlocked: 1, stars: {}, best: {} };
   try {
-    const parsed = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (!parsed) return fallback;
-    return Object.assign(fallback, parsed);
-  } catch { return fallback; }
+    const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (raw) return { unlocked: clamp(raw.unlocked || 1, 1, TOTAL_LEVELS), stars: raw.stars || {}, best: raw.best || {} };
+    const old = JSON.parse(localStorage.getItem(OLD_SAVE_KEY) || 'null'); // migra progresso da versão anterior
+    if (old) {
+      base.unlocked = clamp(old.highestUnlocked || 1, 1, TOTAL_LEVELS);
+      (old.stars || []).forEach((s, i) => { if (s) base.stars[i + 1] = s; });
+      (old.best || []).forEach((s, i) => { if (s) base.best[i + 1] = s; });
+    }
+  } catch (e) { /* progresso local indisponível */ }
+  return base;
 }
-function persist() { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
-function totalStars() { return save.stars.reduce((a, b) => a + b, 0); }
-function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
-function button(label, className, onClick, disabled) {
-  const b = el(`<button class="btn ${className || ''}">${label}</button>`);
-  b.disabled = !!disabled; b.addEventListener('click', onClick); return b;
-}
-function footer() { return el('<div class="footer">TM DEV</div>'); }
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
-window.addEventListener('beforeinstallprompt', (event) => {
-  event.preventDefault(); deferredInstallPrompt = event;
-  const install = document.getElementById('install');
-  if (install) install.hidden = false;
-});
-window.addEventListener('appinstalled', () => { deferredInstallPrompt = null; });
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('service-worker.js').catch(() => {}));
-}
+const app = document.getElementById('app');
+let G = null, cellEls = [], cellSig = [], cellSize = 48, toastTimer = 0, installPrompt = null, wakeLock = null;
 
-async function installApp(messageEl) {
-  if (deferredInstallPrompt) {
-    deferredInstallPrompt.prompt();
-    const choice = await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    messageEl.textContent = choice.outcome === 'accepted'
-      ? 'Instalando Doce Pomar na tela inicial…' : 'Instalação cancelada. Você pode tentar depois.';
+function buildUI() {
+  document.body.dataset.version = VERSION;
+  app.innerHTML = GRADIENT_DEFS +
+  '<section id="mapScreen" class="screen">' +
+    '<header class="map-head"><div class="brand"><span class="brand-fruit">' + FRUIT_SVG[0] + '</span><div><h1>Doce Pomar</h1><p>500 fases · 10 regiões · TM DEV</p></div></div>' +
+    '<div class="map-actions"><span id="totalStars" class="pill"></span><button id="installBtn" class="pill btn hidden" type="button">📲 Instalar</button>' +
+    '<button class="pill btn" type="button" data-action="help" aria-label="Como jogar">?</button></div></header>' +
+    '<button id="continueBtn" class="continue" type="button"></button>' +
+    '<div id="mapScroll" class="map-scroll"><div id="mapPath"></div></div>' +
+  '</section>' +
+  '<section id="gameScreen" class="screen hidden">' +
+    '<header class="hud">' +
+      '<button class="icon-btn" type="button" data-action="map" aria-label="Voltar ao mapa">🗺️</button>' +
+      '<div class="hud-title"><strong id="levelTitle"></strong><small id="regionTitle"></small></div>' +
+      '<div class="moves-box"><small>JOGADAS</small><strong id="movesLeft"></strong></div>' +
+      '<button class="icon-btn" type="button" data-action="restart" aria-label="Reiniciar fase">↻</button>' +
+    '</header>' +
+    '<div class="objectives">' +
+      '<div class="objective" id="harvestObj"><span id="harvestIcon" class="obj-icon"></span><div><small id="harvestLabel"></small><strong id="harvestCount"></strong><div class="bar"><i id="harvestBar"></i></div></div><span class="check" id="harvestCheck"></span></div>' +
+      '<div class="objective" id="scoreObj"><span class="obj-icon star-icon">⭐</span><div><small>PONTOS</small><strong id="scoreCount"></strong><div class="bar"><i id="scoreBar"></i></div></div><span class="check" id="scoreCheck"></span></div>' +
+    '</div>' +
+    '<div id="obstacleChips" class="chips" aria-live="polite"></div>' +
+    '<div class="board-wrap"><div id="board" role="grid" aria-label="Tabuleiro de frutas"></div><div id="rainLayer"></div><div id="scoreFloat"></div></div>' +
+    '<footer class="game-actions">' +
+      '<button id="rainBtn" class="power" type="button"></button>' +
+      '<button class="power secondary" type="button" data-action="hint">💡 Dica</button>' +
+      '<button class="power secondary" type="button" data-action="help">❓ Ajuda</button>' +
+    '</footer>' +
+  '</section>' +
+  '<div id="toast" role="status" aria-live="polite"></div>' +
+  '<div id="modal" class="hidden"><div class="modal-card" role="dialog" aria-modal="true"><div id="modalBody"></div></div></div>';
+  const board = $('#board');
+  for (let i = 0; i < ROWS * COLS; i++) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'cell'; b.dataset.i = i; b.setAttribute('role', 'gridcell');
+    board.appendChild(b); cellEls.push(b); cellSig.push('');
+  }
+  app.addEventListener('click', onActionClick);
+  $('#continueBtn').addEventListener('click', () => startLevel(Math.min(save.unlocked, TOTAL_LEVELS)));
+  $('#installBtn').addEventListener('click', async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $('#installBtn').classList.add('hidden'); });
+  $('#rainBtn').addEventListener('click', rainPower);
+  bindDrag(board);
+  window.addEventListener('resize', measure, { passive: true });
+  // Tela travada: sem rolagem/zoom da página; só o mapa rola por dentro.
+  document.addEventListener('touchmove', (e) => { if (!e.target.closest || !e.target.closest('.map-scroll,.modal-card')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  document.addEventListener('dblclick', (e) => e.preventDefault());
+  board.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+function measure() { const b = $('#board'); if (b && b.clientWidth) cellSize = b.clientWidth / COLS; }
+function toast(msg, ms) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms || 2600);
+}
+function onActionClick(e) {
+  const el = e.target.closest('[data-action],[data-level]'); if (!el) return;
+  if (el.dataset.level) {
+    const n = +el.dataset.level;
+    if (n <= save.unlocked) startLevel(n); else toast('🔒 Complete a fase ' + (n - 1) + ' para desbloquear.');
     return;
   }
-  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  messageEl.textContent = isIos
-    ? 'No Safari: toque em Compartilhar e depois em “Adicionar à Tela de Início”.'
-    : 'No menu do navegador, escolha “Instalar app” ou “Adicionar à tela inicial”. Depois de abrir uma vez, o jogo funciona offline.';
+  const a = el.dataset.action;
+  if (a === 'map') { closeModal(); showMap(); }
+  else if (a === 'restart' && G) { closeModal(); startLevel(G.level); }
+  else if (a === 'next' && G) { closeModal(); startLevel(Math.min(TOTAL_LEVELS, G.level + 1)); }
+  else if (a === 'help') showHelp();
+  else if (a === 'close') closeModal();
+  else if (a === 'hint') showHint();
 }
 
-function showMenu() {
-  game = null; app.innerHTML = '';
-  app.append(el('<img class="icon" src="icon.svg" alt="Ícone do Doce Pomar">'));
-  app.append(el('<h1>Doce Pomar</h1>'));
-  app.append(el('<p class="subtitle">Combine frutas, quebre o gelo e limpe o chiclete!</p>'));
-  app.append(el(`<div class="stats">🪙 Moedas: ${save.coins} &nbsp; ⭐ Estrelas: ${totalStars()}/18</div>`));
-  app.append(button('Jogar', '', () => startLevel(save.highestUnlocked)));
-  app.append(button('Fases', 'green', showLevels));
-  const message = el('<div class="message" role="status"></div>'); app.append(message);
-  app.append(el('<p class="small">Progresso salvo neste aparelho. Depois da primeira abertura, jogue offline.</p>'));
-  app.append(footer());
+/* ---------- Mapa: 500 fases em 10 regiões ---------- */
+function renderMap() {
+  const totalStars = Object.values(save.stars).reduce((a, b) => a + (+b || 0), 0);
+  $('#totalStars').textContent = '⭐ ' + totalStars + ' / ' + (TOTAL_LEVELS * 3);
+  $('#continueBtn').textContent = '▶ Jogar fase ' + Math.min(save.unlocked, TOTAL_LEVELS);
+  const offsets = [0, 68, 104, 68, 0, -68, -104, -68];
+  let html = '';
+  for (let r = 0; r < REGIONS.length; r++) {
+    const [name, emoji, c1, c2] = REGIONS[r];
+    html += '<section class="region"><div class="region-banner" style="background:linear-gradient(90deg,' + c2 + ',' + c1 + ')"><span>' + emoji + '</span><div><strong>' + name + '</strong><small>Fases ' + (r * 50 + 1) + '–' + (r * 50 + 50) + '</small></div></div><div class="region-path">';
+    for (let k = 1; k <= 50; k++) {
+      const n = r * 50 + k, locked = n > save.unlocked, stars = save.stars[n] || 0;
+      html += '<div class="node-row"><button type="button" id="level-' + n + '" data-level="' + n + '" class="node' + (locked ? ' locked' : '') + (n === save.unlocked ? ' current' : '') + (stars ? ' done' : '') + '" style="transform:translateX(calc(-50% + ' + offsets[(n - 1) % 8] + 'px));background:radial-gradient(circle at 32% 26%,#fff8,' + c1 + ' 45%,' + c2 + ')" aria-label="Fase ' + n + (locked ? ' bloqueada' : '') + '">' +
+        (locked ? '🔒' : '<span>' + n + '</span>') + (stars ? '<small class="node-stars">' + '⭐'.repeat(stars) + '</small>' : '') + '</button></div>';
+    }
+    html += '</div></section>';
+  }
+  $('#mapPath').innerHTML = html;
+}
+function showMap() {
+  G = null; releaseWake();
+  $('#gameScreen').classList.add('hidden'); $('#mapScreen').classList.remove('hidden');
+  renderMap();
+  requestAnimationFrame(() => { const el = $('#level-' + Math.min(save.unlocked, TOTAL_LEVELS)); if (el) el.scrollIntoView({ block: 'center' }); });
 }
 
-function showLevels() {
-  app.innerHTML = ''; app.append(el('<h1>Fases</h1>'));
-  LEVELS.forEach((level, i) => {
-    const unlocked = i + 1 <= save.highestUnlocked;
-    const stars = '★'.repeat(save.stars[i]) + '☆'.repeat(3 - save.stars[i]);
-    const label = unlocked ? `${i + 1}. ${level.name} &nbsp; ${stars}` : `${i + 1}. 🔒 ${level.name}`;
-    const b = button(label, 'level', () => startLevel(i + 1), !unlocked);
-    app.append(b);
+/* ---------- Tabuleiro ---------- */
+const idx = (r, c) => r * COLS + c;
+const rowOf = (i) => Math.floor(i / COLS), colOf = (i) => i % COLS;
+function neighbors(i) {
+  const r = rowOf(i), c = colOf(i), out = [];
+  if (r > 0) out.push(i - COLS); if (r < ROWS - 1) out.push(i + COLS);
+  if (c > 0) out.push(i - 1); if (c < COLS - 1) out.push(i + 1);
+  return out;
+}
+const movable = (cell) => cell && cell.f >= 0 && !cell.obs && !cell.machine;
+function genBoard(cfg) {
+  const rnd = mulberry(cfg.level * 2654435761 >>> 0);
+  const board = Array.from({ length: 64 }, () => ({ f: -1, obs: null, layer: 0, grass: 0, machine: 0 }));
+  const spots = [...board.keys()].sort(() => rnd() - 0.5);
+  let p = 0;
+  const layerFor = (base) => base + (rnd() < Math.min(0.65, cfg.level / 70) ? 1 : 0) + (cfg.level >= 120 && rnd() < 0.3 ? 1 : 0);
+  const place = (count, fn) => { for (let k = 0; k < count && p < spots.length; k++) fn(board[spots[p++]]); };
+  place(cfg.machines, (c) => { c.machine = 3; });
+  place(cfg.ice, (c) => { c.obs = 'ice'; c.layer = layerFor(1); });
+  place(cfg.gum, (c) => { c.obs = 'gum'; c.layer = layerFor(1); });
+  place(cfg.chocolate, (c) => { c.obs = 'chocolate'; c.layer = layerFor(2); });
+  // Capim fica sob a fruta (não trava), pode dividir célula com fruta livre.
+  let grassLeft = cfg.grass;
+  for (const i of spots) { if (!grassLeft) break; if (!board[i].obs && !board[i].machine && !board[i].grass) { board[i].grass = 1 + (cfg.level >= 30 && rnd() < 0.4 ? 1 : 0); grassLeft--; } }
+  const fill = () => {
+    for (let i = 0; i < 64; i++) {
+      if (board[i].machine) { board[i].f = -1; continue; }
+      let f = weightedFruit(cfg, rnd), tries = 0;
+      while (tries++ < 24 && createsRun(board, i, f)) f = weightedFruit(cfg, rnd);
+      board[i].f = f;
+    }
+  };
+  fill();
+  let guard = 0;
+  while ((!findMove(board) || findMatches(board).size) && guard++ < 40) fill();
+  return board;
+}
+function createsRun(board, i, f) {
+  const r = rowOf(i), c = colOf(i);
+  const same = (j) => movable(board[j]) && board[j].f === f;
+  return (c >= 2 && same(i - 1) && same(i - 2)) || (r >= 2 && same(i - COLS) && same(i - 2 * COLS));
+}
+function findMatches(board) {
+  const out = new Set();
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS;) {
+    const cell = board[idx(r, c)];
+    if (!movable(cell)) { c++; continue; }
+    let e = c + 1; while (e < COLS && movable(board[idx(r, e)]) && board[idx(r, e)].f === cell.f) e++;
+    if (e - c >= 3) for (let k = c; k < e; k++) out.add(idx(r, k));
+    c = e;
+  }
+  for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS;) {
+    const cell = board[idx(r, c)];
+    if (!movable(cell)) { r++; continue; }
+    let e = r + 1; while (e < ROWS && movable(board[idx(e, c)]) && board[idx(e, c)].f === cell.f) e++;
+    if (e - r >= 3) for (let k = r; k < e; k++) out.add(idx(k, c));
+    r = e;
+  }
+  return out;
+}
+function findMove(board) {
+  for (let i = 0; i < 64; i++) {
+    if (!movable(board[i])) continue;
+    for (const j of [i + 1, i + COLS]) {
+      if (j >= 64 || (j === i + 1 && colOf(i) === COLS - 1) || !movable(board[j])) continue;
+      [board[i].f, board[j].f] = [board[j].f, board[i].f];
+      const ok = findMatches(board).size > 0;
+      [board[i].f, board[j].f] = [board[j].f, board[i].f];
+      if (ok) return [i, j];
+    }
+  }
+  return null;
+}
+
+function startLevel(n) {
+  const cfg = levelConfig(n);
+  G = { level: n, cfg, board: genBoard(cfg), movesLeft: cfg.moves, score: 0, harvest: 0, busy: false, over: false, selected: -1, rainUsed: false, machineIn: 3 };
+  $('#mapScreen').classList.add('hidden'); $('#gameScreen').classList.remove('hidden');
+  $('#levelTitle').textContent = 'Fase ' + n;
+  $('#regionTitle').textContent = REGIONS[cfg.region][1] + ' ' + cfg.regionName;
+  $('#harvestIcon').innerHTML = FRUIT_SVG[cfg.target];
+  $('#harvestLabel').textContent = 'COLHA ' + FRUITS[cfg.target].plural.toUpperCase();
+  cellSig.fill(''); renderBoard(); updateHUD(); measure(); requestWake();
+  if (INTRO[n]) setTimeout(() => toast(INTRO[n], 4200), 250);
+  else if (n === 1) setTimeout(() => toast('Arraste uma fruta: colha 38 morangos e faça 12.000 pontos em 24 jogadas!', 4200), 250);
+}
+const OBS_LABEL = { ice: ['🧊', 'Gelo'], gum: ['🫧', 'Chiclete'], chocolate: ['🍫', 'Chocolate'] };
+function renderCell(i) {
+  const cell = G.board[i];
+  const sig = [cell.f, cell.obs, cell.layer, cell.grass, cell.machine, G.selected === i].join('|');
+  if (sig === cellSig[i]) return; // só redesenha célula que mudou
+  cellSig[i] = sig;
+  const el = cellEls[i];
+  el.className = 'cell' + (G.selected === i ? ' selected' : '') + (cell.obs ? ' locked' : '');
+  let html = '';
+  if (cell.grass) html += '<span class="grass" aria-hidden="true"></span>' + (cell.grass > 1 ? '<b class="grass-badge">' + cell.grass + '</b>' : '');
+  if (cell.machine) html += '<span class="machine" aria-hidden="true"><i>🍬</i><small>MÁQUINA</small></span><b class="badge machine-badge" title="Resistência da máquina">' + cell.machine + '</b>';
+  else if (cell.f >= 0) html += '<span class="fruit" aria-hidden="true">' + FRUIT_SVG[cell.f] + '</span>';
+  if (cell.obs) html += '<span class="obstacle obs-' + cell.obs + '" aria-hidden="true"><i>' + OBS_LABEL[cell.obs][0] + '</i></span><b class="badge" title="Camadas restantes">' + cell.layer + '</b>';
+  el.innerHTML = html;
+  el.setAttribute('aria-label', cell.machine ? 'Máquina de chiclete, resistência ' + cell.machine :
+    (cell.f >= 0 ? FRUITS[cell.f].name : 'Vazio') + (cell.obs ? ' travado por ' + OBS_LABEL[cell.obs][1].toLowerCase() + ', ' + cell.layer + ' camada(s)' : '') + (cell.grass ? ', sobre capim' : ''));
+}
+function renderBoard() { for (let i = 0; i < 64; i++) renderCell(i); }
+function updateHUD() {
+  if (!G) return;
+  const { cfg } = G;
+  $('#movesLeft').textContent = G.movesLeft;
+  $('#movesLeft').parentElement.classList.toggle('low', G.movesLeft <= 5);
+  $('#harvestCount').textContent = Math.min(G.harvest, cfg.harvest) + ' / ' + cfg.harvest;
+  $('#scoreCount').textContent = fmt(Math.min(G.score, cfg.score)) + ' / ' + fmt(cfg.score);
+  $('#harvestBar').style.width = clamp(G.harvest / cfg.harvest * 100, 0, 100) + '%';
+  $('#scoreBar').style.width = clamp(G.score / cfg.score * 100, 0, 100) + '%';
+  $('#harvestCheck').textContent = G.harvest >= cfg.harvest ? '✅' : '';
+  $('#scoreCheck').textContent = G.score >= cfg.score ? '✅' : '';
+  const count = (fn) => G.board.filter(fn).length;
+  const chips = [];
+  if (count((c) => c.obs === 'ice')) chips.push('🧊 Gelo ×' + count((c) => c.obs === 'ice'));
+  if (count((c) => c.obs === 'gum')) chips.push('🫧 Chiclete ×' + count((c) => c.obs === 'gum'));
+  if (count((c) => c.obs === 'chocolate')) chips.push('🍫 Chocolate ×' + count((c) => c.obs === 'chocolate'));
+  if (count((c) => c.grass)) chips.push('🌿 Capim ×' + count((c) => c.grass));
+  if (count((c) => c.machine)) chips.push('🍬 Máquina recobre em ' + G.machineIn + ' jogada' + (G.machineIn === 1 ? '' : 's'));
+  $('#obstacleChips').innerHTML = chips.map((c) => '<span>' + c + '</span>').join('');
+  const rain = $('#rainBtn');
+  rain.disabled = !cfg.rain || G.rainUsed || G.over;
+  rain.textContent = !cfg.rain ? '🌧️ Chuva · fase 9+' : G.rainUsed ? '🌧️ Chuva usada' : '🌧️ Chuva de poder (1)';
+}
+function floatScore(text) { const el = $('#scoreFloat'); el.textContent = text; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+
+/* ---------- Jogada, cascatas e obstáculos ---------- */
+async function trySwap(a, b) {
+  if (!G || G.busy || G.over || !movable(G.board[a]) || !movable(G.board[b])) return;
+  G.busy = true; G.selected = -1;
+  [G.board[a].f, G.board[b].f] = [G.board[b].f, G.board[a].f];
+  renderCell(a); renderCell(b);
+  await sleep(130);
+  if (!findMatches(G.board).size) {
+    [G.board[a].f, G.board[b].f] = [G.board[b].f, G.board[a].f];
+    renderCell(a); renderCell(b); cellEls[a].classList.add('shake'); cellEls[b].classList.add('shake');
+    await sleep(170); cellEls[a].classList.remove('shake'); cellEls[b].classList.remove('shake');
+    G.busy = false; return;
+  }
+  G.movesLeft--; updateHUD();
+  await resolveBoard();
+  if (checkEnd()) { G.busy = false; return; }
+  machineTick();
+  await ensureMove();
+  updateHUD(); checkEnd();
+  G.busy = false;
+}
+async function resolveBoard() {
+  let cascade = 1, matches = findMatches(G.board);
+  while (matches.size) {
+    await clearCells(matches, cascade);
+    cascade++;
+    matches = findMatches(G.board);
+  }
+}
+async function clearCells(set, cascade) {
+  const cfg = G.cfg;
+  let gained = set.size * 200 * cascade + Math.max(0, set.size - 3) * 300;
+  let picked = 0;
+  set.forEach((i) => { if (G.board[i].f === cfg.target) picked++; });
+  G.score += gained; G.harvest += picked;
+  floatScore('+' + fmt(gained) + (cascade > 1 ? '  ×' + cascade : ''));
+  damageNeighbors(set); // combinação ao lado quebra 1 camada do gelo/chiclete/chocolate/máquina
+  set.forEach((i) => { cellEls[i].classList.add('clearing'); if (G.board[i].grass) G.board[i].grass--; });
+  updateHUD();
+  await sleep(185);
+  set.forEach((i) => { G.board[i].f = -1; });
+  gravity(); renderBoard();
+  set.forEach((i) => cellEls[i].classList.add('drop'));
+  await sleep(165);
+  cellEls.forEach((el) => el.classList.remove('drop'));
+  updateHUD();
+}
+function damageNeighbors(set) {
+  const hit = new Set();
+  set.forEach((i) => neighbors(i).forEach((j) => { if (G.board[j].obs || G.board[j].machine) hit.add(j); }));
+  hit.forEach((j) => {
+    const cell = G.board[j];
+    if (cell.machine) { cell.machine--; if (!cell.machine) { cell.f = -1; toast('🎉 Máquina de chiclete quebrada!'); } }
+    else if (cell.obs) { cell.layer--; if (cell.layer <= 0) { cell.obs = null; cell.layer = 0; } }
+    cellSig[j] = ''; renderCell(j); cellEls[j].classList.add('hit');
+    setTimeout(() => cellEls[j].classList.remove('hit'), 260);
   });
-  app.append(button('Voltar', 'blue', showMenu)); app.append(footer());
 }
-
-function randomFruit(kinds) { return Math.floor(Math.random() * kinds); }
-function inside(x, y) { return x >= 0 && x < W && y >= 0 && y < H; }
-function key(x, y) { return x + ',' + y; }
-function parseKey(k) { const p = k.split(','); return { x: +p[0], y: +p[1] }; }
-
-function generateBoard(level) {
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const cells = [];
-    for (let x = 0; x < W; x++) { cells[x] = [];
-      for (let y = 0; y < H; y++) {
-        let fruit;
-        do { fruit = randomFruit(level.kinds); }
-        while ((x >= 2 && cells[x-1][y].fruit === fruit && cells[x-2][y].fruit === fruit) ||
-               (y >= 2 && cells[x][y-1].fruit === fruit && cells[x][y-2].fruit === fruit));
-        cells[x][y] = { fruit, special: null, ice: 0, gum: 0 };
+function gravity() {
+  // Peça coberta/máquina é fixa: frutas caem só dentro do trecho livre da coluna.
+  for (let c = 0; c < COLS; c++) {
+    let write = ROWS - 1;
+    for (let r = ROWS - 1; r >= 0; r--) {
+      const cell = G.board[idx(r, c)];
+      if (cell.obs || cell.machine) { write = r - 1; continue; }
+      if (cell.f >= 0) {
+        if (write !== r) { G.board[idx(write, c)].f = cell.f; cell.f = -1; }
+        write--;
       }
     }
-    const positions = [];
-    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) positions.push([x, y]);
-    shuffle(positions);
-    let i = 0;
-    for (let n = 0; n < level.ice; n++, i++) cells[positions[i][0]][positions[i][1]].ice = Math.max(1, level.iceLayers);
-    for (let n = 0; n < level.gum; n++, i++) cells[positions[i][0]][positions[i][1]].gum = Math.max(1, level.gumLayers);
-    if (hasPossibleMove(cells)) return cells;
   }
-  throw new Error('Não foi possível gerar o tabuleiro.');
+  for (const cell of G.board) if (!cell.obs && !cell.machine && cell.f < 0) cell.f = weightedFruit(G.cfg);
 }
-function shuffle(list) {
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]];
+function machineTick() {
+  const machines = G.board.map((c, i) => c.machine ? i : -1).filter((i) => i >= 0);
+  if (!machines.length) return;
+  G.machineIn--;
+  if (G.machineIn > 0) { updateHUD(); return; }
+  G.machineIn = 3; // recobre a cada 3 jogadas válidas
+  for (const m of machines) {
+    let candidates = neighbors(m).filter((j) => movable(G.board[j]));
+    if (!candidates.length) candidates = G.board.map((c, i) => movable(c) ? i : -1).filter((i) => i >= 0);
+    if (!candidates.length) continue;
+    const j = candidates[Math.floor(Math.random() * candidates.length)];
+    G.board[j].obs = 'gum'; G.board[j].layer = 1; G.selected = -1;
+    cellSig[j] = ''; renderCell(j); cellEls[j].classList.add('hit');
+    setTimeout(() => cellEls[j].classList.remove('hit'), 400);
   }
+  toast('🍬 A máquina recobriu uma fruta com chiclete!');
+  updateHUD();
 }
-function swapCells(cells, a, b) {
-  const ca = cells[a.x][a.y], cb = cells[b.x][b.y];
-  [ca.fruit, cb.fruit] = [cb.fruit, ca.fruit];
-  [ca.special, cb.special] = [cb.special, ca.special];
+async function rainPower() {
+  if (!G || G.busy || G.over || !G.cfg.rain || G.rainUsed) return;
+  G.busy = true; G.rainUsed = true; G.selected = -1; updateHUD();
+  const layer = $('#rainLayer'); layer.innerHTML = '';
+  for (let k = 0; k < 42; k++) { const d = document.createElement('i'); d.style.left = Math.random() * 100 + '%'; d.style.animationDelay = (Math.random() * 0.45) + 's'; layer.appendChild(d); }
+  layer.classList.add('raining');
+  toast('🌧️ Chuva de poder!');
+  await sleep(520);
+  const movableCells = G.board.map((c, i) => movable(c) ? i : -1).filter((i) => i >= 0).sort(() => Math.random() - 0.5);
+  await clearCells(new Set(movableCells.slice(0, 14)), 1);
+  layer.classList.remove('raining'); layer.innerHTML = '';
+  await resolveBoard();
+  if (!checkEnd()) { await ensureMove(); checkEnd(); }
+  updateHUD(); G.busy = false;
 }
-function findMatches(cells) {
-  const groups = [];
-  for (let y = 0; y < H; y++) { let x = 0;
-    while (x < W) { const fruit = cells[x][y].fruit; if (fruit < 0) { x++; continue; }
-      const start = x; while (x < W && cells[x][y].fruit === fruit) x++;
-      if (x - start >= 3) { const g = { fruit, horizontal: true, cells: [] };
-        for (let i = start; i < x; i++) g.cells.push({ x: i, y }); groups.push(g); } } }
-  for (let x = 0; x < W; x++) { let y = 0;
-    while (y < H) { const fruit = cells[x][y].fruit; if (fruit < 0) { y++; continue; }
-      const start = y; while (y < H && cells[x][y].fruit === fruit) y++;
-      if (y - start >= 3) { const g = { fruit, horizontal: false, cells: [] };
-        for (let i = start; i < y; i++) g.cells.push({ x, y: i }); groups.push(g); } } }
-  return groups;
+async function ensureMove() {
+  if (findMove(G.board)) return;
+  toast('🔀 Sem jogadas: embaralhando as frutas livres…');
+  await sleep(350);
+  const free = G.board.map((c, i) => movable(c) ? i : -1).filter((i) => i >= 0);
+  let guard = 0;
+  do {
+    const fruits = free.map((i) => G.board[i].f).sort(() => Math.random() - 0.5);
+    free.forEach((i, k) => { G.board[i].f = fruits[k]; cellSig[i] = ''; });
+  } while ((findMatches(G.board).size || !findMove(G.board)) && guard++ < 80);
+  renderBoard();
 }
-function hasPossibleMove(cells) {
-  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
-    if (cells[x][y].special === 'rainbow') return true;
-    for (const d of [{x:1,y:0},{x:0,y:1}]) {
-      const a = { x, y }, b = { x: x + d.x, y: y + d.y };
-      if (!inside(b.x, b.y)) continue;
-      swapCells(cells, a, b); const ok = findMatches(cells).length > 0; swapCells(cells, a, b);
-      if (ok) return true;
-    }
+function checkEnd() {
+  if (!G || G.over) return true;
+  const { cfg } = G;
+  if (G.score >= cfg.score && G.harvest >= cfg.harvest) {
+    G.over = true;
+    const bonus = G.movesLeft * 250; G.score += bonus;
+    const stars = 1 + (G.movesLeft >= 4 ? 1 : 0) + (G.movesLeft >= 9 || G.score >= cfg.score * 1.45 ? 1 : 0);
+    save.stars[G.level] = Math.max(save.stars[G.level] || 0, stars);
+    save.best[G.level] = Math.max(save.best[G.level] || 0, G.score);
+    save.unlocked = clamp(Math.max(save.unlocked, G.level + 1), 1, TOTAL_LEVELS);
+    persist(); updateHUD();
+    showModal('<div class="modal-emoji">🎉</div><h2>Fase ' + G.level + ' completa!</h2><div class="stars">' + '⭐'.repeat(stars) + '<span>' + '☆'.repeat(3 - stars) + '</span></div>' +
+      '<p>🍓 Colheita: <b>' + G.harvest + ' / ' + cfg.harvest + '</b><br>⭐ Pontos: <b>' + fmt(G.score) + '</b>' + (bonus ? ' (bônus +' + fmt(bonus) + ')' : '') + '</p>' +
+      '<div class="modal-actions"><button type="button" data-action="map">🗺️ Mapa</button><button type="button" data-action="restart">↻ Repetir</button>' +
+      (G.level < TOTAL_LEVELS ? '<button type="button" class="primary" data-action="next">Próxima ▶</button>' : '') + '</div>');
+    return true;
+  }
+  if (G.movesLeft <= 0) {
+    G.over = true; updateHUD();
+    const missing = [];
+    if (G.harvest < cfg.harvest) missing.push('faltaram ' + (cfg.harvest - G.harvest) + ' ' + FRUITS[cfg.target].plural);
+    if (G.score < cfg.score) missing.push('faltaram ' + fmt(cfg.score - G.score) + ' pontos');
+    showModal('<div class="modal-emoji">🌱</div><h2>Quase lá!</h2><p>Na fase ' + G.level + ', ' + missing.join(' e ') + '.</p>' +
+      '<p>Colheita <b>' + G.harvest + ' / ' + cfg.harvest + '</b> · Pontos <b>' + fmt(G.score) + ' / ' + fmt(cfg.score) + '</b></p>' +
+      '<div class="modal-actions"><button type="button" data-action="map">🗺️ Mapa</button><button type="button" class="primary" data-action="restart">↻ Tentar de novo</button></div>');
+    return true;
   }
   return false;
 }
-
-function startLevel(index) {
-  const level = LEVELS[index - 1];
-  game = { index, level, cells: generateBoard(level), score: 0, moves: level.moves,
-    collected: [0,0,0,0,0,0], iceBroken: 0, gumCleared: 0, selected: null,
-    armedPower: null, busy: false, finished: false, lastSwap: null, coinsEarned: 0, doubled: false };
-  renderGame('Arraste uma fruta para trocar.');
+function showHint() {
+  if (!G || G.busy || G.over) return;
+  const move = findMove(G.board);
+  if (!move) { toast('Sem jogadas possíveis agora.'); return; }
+  move.forEach((i) => cellEls[i].classList.add('hint'));
+  setTimeout(() => move.forEach((i) => cellEls[i].classList.remove('hint')), 1400);
 }
 
-function objectiveText(o) {
-  if (o.type === 'score') return `Faça ${o.target} pontos`;
-  if (o.type === 'fruit') return `Colete ${o.target}x ${FRUITS[o.fruit].name}`;
-  if (o.type === 'ice') return `Quebre ${o.target} camadas de gelo`;
-  return `Limpe ${o.target} camadas de chiclete`;
-}
-function objectiveProgress(o) {
-  if (o.type === 'score') return game.score;
-  if (o.type === 'fruit') return game.collected[o.fruit];
-  if (o.type === 'ice') return game.iceBroken;
-  return game.gumCleared;
-}
-function objectivesComplete() { return game.level.objectives.every(o => objectiveProgress(o) >= o.target); }
-
-function renderGame(message) {
-  if (!game) return;
-  app.innerHTML = '';
-  app.append(el(`<h2>Fase ${game.index} — ${game.level.name}</h2>`));
-  const hud = el('<div class="hud"></div>');
-  hud.append(el(`<div>Movimentos: ${game.moves} &nbsp; Pontos: ${game.score} &nbsp; 🪙 ${save.coins}</div>`));
-  for (const o of game.level.objectives) {
-    const progress = Math.min(objectiveProgress(o), o.target);
-    hud.append(el(`<div>${progress >= o.target ? '✓' : '•'} ${objectiveText(o)}: ${progress}/${o.target}</div>`));
-  }
-  app.append(hud);
-  const board = boardCache && boardCache.children.length === W * H ? boardCache : (boardCache = el('<div class="board" aria-label="Tabuleiro 8 por 8"></div>'));
-  if (board.children.length) { let i = 0; for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) paintCell(board.children[i++], x, y); }
-  else for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) board.append(renderCell(x, y));
-  app.append(board);
-  app.append(el(`<div class="message" role="status">${message || ''}</div>`));
-  const powers = el('<div class="powers"></div>');
-  POWERS.forEach((name, i) => {
-    const unlocked = save.highestUnlocked >= i + 1;
-    const label = unlocked ? `${name}<br>x${save.inventory[i]}` : `${name}<br>🔒 fase ${i + 1}`;
-    powers.append(button(label, 'purple', () => usePower(i), !unlocked || save.inventory[i] <= 0 || game.busy || game.finished));
-  });
-  app.append(powers);
-  const row = el('<div class="row"></div>');
-  row.append(button('Menu', 'blue', showMenu));
-  row.append(button('Reiniciar', 'gray', () => startLevel(game.index)));
-  app.append(row); app.append(footer());
-}
-
-function paintCell(b, x, y) {
-  const cell = game.cells[x][y];
-  const sig = cell.fruit + '|' + (cell.special || '') + '|' + cell.ice + '|' + cell.gum + '|' + (game.selected && game.selected.x === x && game.selected.y === y ? 1 : 0);
-  if (b.dataset.sig === sig) return b;
-  b.dataset.sig = sig;
-  const classes = ['cell'];
-  if ((x + y) % 2) classes.push('alt');
-  if (cell.ice > 0) classes.push('ice'); else if (cell.gum > 0) classes.push('gum');
-  if (game.selected && game.selected.x === x && game.selected.y === y) classes.push('selected');
-  b.className = classes.join(' ');
-  b.setAttribute('aria-label', 'Casa ' + (x + 1) + ', ' + (y + 1));
-  b.style.transform = '';
-  b.textContent = '';
-  if (cell.fruit >= 0 || cell.special === 'rainbow') {
-    const fruit = cell.special === 'rainbow'
-      ? { glyph: '✦', color: 'conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)' }
-      : FRUITS[cell.fruit];
-    b.append(el(`<span class="fruit" style="background:${fruit.color}">${fruit.glyph}</span>`));
-  }
-  const badge = cell.special === 'lineH' ? '↔' : cell.special === 'lineV' ? '↕' : cell.special === 'bomb' ? '✸' : '';
-  if (badge) b.append(el(`<span class="badge">${badge}</span>`));
-  if (cell.ice > 0) b.append(el(`<span class="layers">G${cell.ice}</span>`));
-  else if (cell.gum > 0) b.append(el(`<span class="layers">C${cell.gum}</span>`));
-  return b;
-}
-function renderCell(x, y) {
-  const b = el('<button class="cell" aria-label="Casa ' + (x + 1) + ', ' + (y + 1) + '"></button>');
-  paintCell(b, x, y);
-  // Arrasto imediato: fruta segue o dedo (transform GPU via rAF) e a troca
-  // dispara ja no pointermove ao passar de 12px, sem esperar soltar.
-  let drag = null;
-  const resetDrag = () => {
+/* ---------- Arrastar otimizado: Pointer Events + transform + rAF ----------
+   Durante o arrasto nada é redesenhado: só translate3d nas duas frutas. */
+function bindDrag(board) {
+  let drag = null, raf = 0, lastEvent = null;
+  const fruitEl = (i) => cellEls[i].querySelector('.fruit');
+  const clearPreview = () => {
     if (!drag) return;
-    if (drag.raf) cancelAnimationFrame(drag.raf);
-    const f = b.querySelector('.fruit'); if (f) f.style.transform = '';
-    if (drag.neighbor) { const nf = drag.neighbor.querySelector('.fruit'); if (nf) nf.style.transform = ''; drag.neighbor.classList.remove('drag-neighbor'); }
-    b.classList.remove('dragging');
-    drag = null;
+    [drag.i, drag.j].forEach((i) => { if (i >= 0) { const f = fruitEl(i); if (f) f.style.transform = ''; cellEls[i].classList.remove('dragging'); } });
   };
-  b.addEventListener('pointerdown', (e) => {
-    if (!game || game.busy || game.finished) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, raf: 0, done: false, neighbor: null, size: b.offsetWidth || 44, tapOnly: game.armedPower !== null };
-    try { b.setPointerCapture(e.pointerId); } catch {}
-    if (!drag.tapOnly) { b.classList.add('dragging'); const f = b.querySelector('.fruit'); if (f) f.style.transform = 'translate3d(0,0,0) scale(1.12)'; }
-  });
-  b.addEventListener('pointermove', (e) => {
-    if (!drag || drag.done || drag.tapOnly || e.pointerId !== drag.id) return;
-    let dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0;
-    const lim = drag.size;
-    dx = Math.max(-lim, Math.min(lim, dx)); dy = Math.max(-lim, Math.min(lim, dy));
-    drag.dx = dx; drag.dy = dy;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) >= 12) {
-      const dir = dx ? { x: Math.sign(dx), y: 0 } : { x: 0, y: dy < 0 ? 1 : -1 };
-      const tx = x + dir.x, ty = y + dir.y;
-      if (inside(tx, ty)) { drag.done = true; resetDrag(); trySwap({ x, y }, { x: tx, y: ty }); return; }
-    }
-    if (!drag.raf) drag.raf = requestAnimationFrame(() => {
-      if (!drag) return; drag.raf = 0;
-      const f = b.querySelector('.fruit');
-      if (f) f.style.transform = 'translate3d(' + drag.dx + 'px,' + drag.dy + 'px,0) scale(1.12)';
-      const dir = drag.dx ? { x: Math.sign(drag.dx), y: 0 } : drag.dy ? { x: 0, y: drag.dy < 0 ? 1 : -1 } : null;
-      const board = b.parentElement;
-      const nb = dir && board && inside(x + dir.x, y + dir.y) ? board.children[(H - 1 - (y + dir.y)) * W + (x + dir.x)] : null;
-      if (drag.neighbor && drag.neighbor !== nb) { const nf = drag.neighbor.querySelector('.fruit'); if (nf) nf.style.transform = ''; drag.neighbor.classList.remove('drag-neighbor'); }
-      drag.neighbor = nb || null;
-      if (nb) { nb.classList.add('drag-neighbor'); const nf = nb.querySelector('.fruit'); if (nf) nf.style.transform = 'translate3d(' + (-drag.dx * 0.85) + 'px,' + (-drag.dy * 0.85) + 'px,0)'; }
-    });
-  }, { passive: true });
-  b.addEventListener('pointerup', (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dist = Math.hypot(e.clientX - drag.x, e.clientY - drag.y), done = drag.done;
-    resetDrag();
-    if (!done && dist < 12) tapCell(x, y);
-  });
-  b.addEventListener('pointercancel', resetDrag);
-  b.addEventListener('click', (e) => { if (e.detail === 0) tapCell(x, y); });
-  return b;
-}
-
-function tapCell(x, y) {
-  if (!game || game.busy || game.finished) return;
-  if (game.armedPower !== null) { useArmedPower(x, y); return; }
-  if (game.selected && Math.abs(game.selected.x - x) + Math.abs(game.selected.y - y) === 1) {
-    trySwap(game.selected, { x, y }); return;
-  }
-  game.selected = { x, y };
-  // Selecao sem re-render: so alterna a classe nas celulas envolvidas.
-  if (boardCache && boardCache.children.length === W * H) {
-    boardCache.querySelectorAll('.cell.selected').forEach((c) => { c.classList.remove('selected'); if (c.dataset.sig) c.dataset.sig = c.dataset.sig.replace(/\|1$/, '|0'); });
-    const cellEl = boardCache.children[(H - 1 - y) * W + x];
-    cellEl.classList.add('selected');
-    if (cellEl.dataset.sig) cellEl.dataset.sig = cellEl.dataset.sig.replace(/\|0$/, '|1');
-    const msgEl = document.querySelector('.message');
-    if (msgEl) msgEl.textContent = 'Toque numa fruta vizinha para trocar.';
-  } else renderGame('Toque numa fruta vizinha para trocar.');
-}
-
-const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-async function trySwap(a, b) {
-  if (!game || game.busy || game.finished || !inside(b.x, b.y)) return;
-  if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== 1) return;
-  game.busy = true; game.selected = null; game.lastSwap = b;
-  swapCells(game.cells, a, b); renderGame(''); await sleep(105);
-  const ca = game.cells[a.x][a.y], cb = game.cells[b.x][b.y];
-  const rainbow = ca.special === 'rainbow' || cb.special === 'rainbow';
-  const bothSpecial = ca.special && cb.special;
-  if (rainbow || bothSpecial) {
-    game.moves--;
-    const clear = new Set();
-    if (ca.special === 'rainbow' && cb.special === 'rainbow') {
-      for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) clear.add(key(x, y));
-    } else if (rainbow) {
-      const rainbowPos = ca.special === 'rainbow' ? a : b;
-      const target = ca.special === 'rainbow' ? cb.fruit : ca.fruit;
-      clear.add(key(rainbowPos.x, rainbowPos.y));
-      for (let x = 0; x < W; x++) for (let y = 0; y < H; y++)
-        if (game.cells[x][y].fruit === target) clear.add(key(x, y));
-    } else { expandSpecial(a, clear, true); expandSpecial(b, clear, true); }
-    await clearAndCascade(clear, 1);
-  } else if (findMatches(game.cells).length > 0) {
-    game.moves--; await resolveMatches(1);
-  } else {
-    swapCells(game.cells, a, b); renderGame('Essa troca não forma combinação.'); await sleep(105);
-  }
-  game.busy = false; afterTurn();
-}
-
-function expandSpecial(p, clear, combo) {
-  const cell = game.cells[p.x][p.y];
-  if (cell.special === 'lineH') {
-    for (let x = 0; x < W; x++) clear.add(key(x, p.y));
-    if (combo) for (let y = 0; y < H; y++) clear.add(key(p.x, y));
-  } else if (cell.special === 'lineV') {
-    for (let y = 0; y < H; y++) clear.add(key(p.x, y));
-    if (combo) for (let x = 0; x < W; x++) clear.add(key(x, p.y));
-  } else if (cell.special === 'bomb') {
-    const r = combo ? 2 : 1;
-    for (let x = p.x - r; x <= p.x + r; x++) for (let y = p.y - r; y <= p.y + r; y++)
-      if (inside(x, y)) clear.add(key(x, y));
-  } else clear.add(key(p.x, p.y));
-}
-function expandTriggered(clear) {
-  const queue = [...clear], processed = new Set();
-  while (queue.length) {
-    const k = queue.shift(); if (processed.has(k)) continue; processed.add(k);
-    const before = clear.size; expandSpecial(parseKey(k), clear, false);
-    if (clear.size > before) for (const added of clear) if (!processed.has(added)) queue.push(added);
-  }
-}
-async function resolveMatches(cascade) {
-  while (true) {
-    const groups = findMatches(game.cells);
-    if (!groups.length) return;
-    const clear = new Set();
-    for (const g of groups) for (const p of g.cells) clear.add(key(p.x, p.y));
-    let createAt = null, createType = null, createFruit = -1;
-    const counts = {};
-    for (const k of clear) counts[k] = (counts[k] || 0) + 1;
-    for (const g of groups) if (g.cells.length >= 5) {
-      createAt = pickCreate(g); createType = 'rainbow'; createFruit = -1; break;
-    }
-    if (!createType) for (const k of Object.keys(counts)) if (counts[k] >= 2) {
-      createAt = parseKey(k); createType = 'bomb'; createFruit = game.cells[createAt.x][createAt.y].fruit; break;
-    }
-    if (!createType) for (const g of groups) if (g.cells.length === 4) {
-      createAt = pickCreate(g); createType = g.horizontal ? 'lineH' : 'lineV'; createFruit = g.fruit; break;
-    }
-    if (createAt) clear.delete(key(createAt.x, createAt.y));
-    expandTriggered(clear);
-    if (createAt) clear.delete(key(createAt.x, createAt.y));
-    await clearCells(clear, cascade);
-    let message = '';
-    if (createAt) {
-      const cell = game.cells[createAt.x][createAt.y];
-      cell.fruit = createFruit; cell.special = createType;
-      message = createType === 'rainbow' ? 'Fruta arco-íris criada!' :
-        createType === 'bomb' ? 'Bomba de pomar criada!' : 'Fruta listrada criada!';
-    }
-    gravityAndRefill(); renderGame(message); await sleep(140);
-    cascade++;
-  }
-}
-function pickCreate(group) {
-  if (game.lastSwap && group.cells.some(p => p.x === game.lastSwap.x && p.y === game.lastSwap.y)) return game.lastSwap;
-  return group.cells[Math.floor(group.cells.length / 2)];
-}
-async function clearAndCascade(clear, cascade) {
-  expandTriggered(clear); await clearCells(clear, cascade);
-  gravityAndRefill(); renderGame('Explosão!'); await sleep(140);
-  await resolveMatches(cascade + 1);
-}
-async function clearCells(clear, cascade) {
-  await sleep(90);
-  const damaged = new Set();
-  for (const k of clear) {
-    const p = parseKey(k), cell = game.cells[p.x][p.y];
-    if (cell.fruit >= 0) game.collected[cell.fruit]++;
-    game.score += 60 * cascade; damaged.add(k);
-    for (const d of [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}])
-      if (inside(p.x + d.x, p.y + d.y)) damaged.add(key(p.x + d.x, p.y + d.y));
-    cell.fruit = -1; cell.special = null;
-  }
-  for (const k of damaged) {
-    const p = parseKey(k), cell = game.cells[p.x][p.y];
-    if (cell.ice > 0) { cell.ice--; game.iceBroken++; game.score += 40; }
-    else if (cell.gum > 0) { cell.gum--; game.gumCleared++; game.score += 40; }
-  }
-  renderGame('');
-}
-function gravityAndRefill() {
-  for (let x = 0; x < W; x++) {
-    let write = 0;
-    for (let y = 0; y < H; y++) {
-      const cell = game.cells[x][y];
-      if (cell.fruit < 0 && cell.special !== 'rainbow') continue;
-      if (write !== y) {
-        game.cells[x][write].fruit = cell.fruit;
-        game.cells[x][write].special = cell.special;
-        cell.fruit = -1; cell.special = null;
+  const applyPreview = () => {
+    raf = 0; if (!drag || !lastEvent) return;
+    const dx = lastEvent.clientX - drag.x, dy = lastEvent.clientY - drag.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 7) return;
+    const horizontal = Math.abs(dx) >= Math.abs(dy);
+    const dir = horizontal ? Math.sign(dx) : Math.sign(dy);
+    const j = horizontal ? drag.i + dir : drag.i + dir * COLS;
+    const valid = dir !== 0 && j >= 0 && j < 64 && (!horizontal || rowOf(j) === rowOf(drag.i)) && movable(G.board[j]);
+    if (drag.j !== j) { clearPreview(); drag.j = valid ? j : -1; }
+    const dist = clamp(horizontal ? dx : dy, -cellSize, cellSize);
+    const f = fruitEl(drag.i);
+    if (f) f.style.transform = 'translate3d(' + (horizontal ? dist : 0) + 'px,' + (horizontal ? 0 : dist) + 'px,0) scale(1.06)';
+    cellEls[drag.i].classList.add('dragging');
+    if (valid) {
+      const nf = fruitEl(j);
+      if (nf) nf.style.transform = 'translate3d(' + (horizontal ? -dist * 0.88 : 0) + 'px,' + (horizontal ? 0 : -dist * 0.88) + 'px,0)';
+      cellEls[j].classList.add('dragging');
+      if (Math.abs(dist) >= cellSize * 0.36 && !drag.committed) {
+        drag.committed = true; const a = drag.i; clearPreview(); drag = null;
+        trySwap(a, j);
       }
-      write++;
     }
-    for (let y = write; y < H; y++) {
-      game.cells[x][y].fruit = randomFruit(game.level.kinds);
-      game.cells[x][y].special = null;
-    }
-  }
-}
-
-function usePower(i) {
-  if (!game || game.busy || game.finished || save.inventory[i] <= 0) return;
-  save.inventory[i]--; persist();
-  if (i === 0 || i === 3) {
-    game.armedPower = i;
-    renderGame(i === 0 ? 'Toque numa casa para martelar.' : 'Toque no centro da explosão.');
-  } else if (i === 1) { shuffleBoard(); renderGame('Tabuleiro embaralhado!'); }
-  else { game.moves += 5; renderGame('+5 movimentos!'); }
-}
-async function useArmedPower(x, y) {
-  const power = game.armedPower; game.armedPower = null; game.busy = true;
-  const clear = new Set();
-  if (power === 3) {
-    for (let cx = x - 1; cx <= x + 1; cx++) for (let cy = y - 1; cy <= y + 1; cy++)
-      if (inside(cx, cy)) clear.add(key(cx, cy));
-  } else clear.add(key(x, y));
-  await clearAndCascade(clear, 1);
-  game.busy = false; afterTurn();
-}
-function shuffleBoard() {
-  const fruits = [];
-  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++)
-    if (game.cells[x][y].special !== 'rainbow') fruits.push(game.cells[x][y].fruit);
-  for (let attempt = 0; attempt < 200; attempt++) {
-    shuffle(fruits); let i = 0;
-    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++)
-      if (game.cells[x][y].special !== 'rainbow') game.cells[x][y].fruit = fruits[i++];
-    if (!findMatches(game.cells).length && hasPossibleMove(game.cells)) return;
-  }
-}
-
-function afterTurn() {
-  if (objectivesComplete()) {
-    game.score += Math.max(0, game.moves) * 100; game.finished = true;
-    const stars = game.score >= game.level.star3 ? 3 : game.score >= game.level.star2 ? 2 : 1;
-    game.coinsEarned = 30 + stars * 20 + game.moves * 2;
-    save.coins += game.coinsEarned;
-    const idx = game.index - 1;
-    save.stars[idx] = Math.max(save.stars[idx], stars);
-    save.best[idx] = Math.max(save.best[idx], game.score);
-    save.highestUnlocked = Math.max(save.highestUnlocked, Math.min(game.index + 1, LEVELS.length));
-    if (game.index <= 4) save.inventory[game.index - 1]++;
-    persist(); showWin(stars); return;
-  }
-  if (game.moves <= 0) { game.finished = true; showLose(); return; }
-  if (!hasPossibleMove(game.cells)) { shuffleBoard(); renderGame('Sem movimentos possíveis: embaralhando grátis.'); return; }
-  renderGame('');
-}
-
-function showWin(stars) {
-  const score = game.score, coins = game.coinsEarned, index = game.index;
-  app.innerHTML = '';
-  app.append(el('<h1>Você venceu! 🎉</h1>'));
-  app.append(el(`<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>`));
-  app.append(el(`<p class="stats">Pontos: ${score}<br>Moedas ganhas: ${coins}<br>Saldo: ${save.coins}</p>`));
-  if (index < LEVELS.length) app.append(button('Próxima fase', 'green', () => startLevel(index + 1)));
-  const message = el('<div class="message" role="status"></div>');
-  app.append(button('Dobrar moedas (anúncio)', 'purple', () => {
-    message.textContent = 'Anúncio indisponível na versão web. Nenhum ID real está configurado.';
-  }));
-  app.append(button('Menu', 'blue', showMenu)); app.append(message); app.append(footer());
-}
-function showLose() {
-  const index = game.index;
-  app.innerHTML = '';
-  app.append(el('<h1>Quase lá!</h1>'));
-  app.append(el('<p class="subtitle">Os movimentos acabaram. Tente de novo ou continue de onde parou.</p>'));
-  const message = el('<div class="message" role="status"></div>');
-  app.append(button('Continuar +5 (anúncio)', 'purple', () => {
-    message.textContent = 'Anúncio indisponível na versão web. Nenhum ID real está configurado.';
-  }));
-  if (save.inventory[2] > 0) app.append(button(`Continuar +5 (inventário x${save.inventory[2]})`, 'green', () => {
-    save.inventory[2]--; persist(); game.moves += 5; game.finished = false; renderGame('+5 movimentos!');
-  }));
-  app.append(button('Tentar de novo', '', () => startLevel(index)));
-  app.append(button('Menu', 'blue', showMenu)); app.append(message); app.append(footer());
-}
-
-showMenu();
-
-/* iPhone/PWA: gesto preso ao tabuleiro, sem rolagem/bounce/zoom da página. */
-(() => {
-  const scrollable = '.screen, .modal, .modal-card, .dialog, .sheet, textarea, input, select';
-  let activePointer = null;
-  const lock = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); };
-  window.addEventListener('scroll', lock, { passive: true });
-  window.addEventListener('resize', lock, { passive: true });
-  window.addEventListener('orientationchange', () => setTimeout(lock, 50), { passive: true });
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', lock, { passive: true });
-  document.addEventListener('touchmove', e => {
-    if (!(e.target instanceof Element) || !e.target.closest(scrollable)) e.preventDefault();
-  }, { passive: false });
-  ['gesturestart', 'gesturechange', 'gestureend'].forEach(type =>
-    document.addEventListener(type, e => e.preventDefault(), { passive: false }));
-  document.addEventListener('contextmenu', e => {
-    if (e.target instanceof Element && e.target.closest('.board')) e.preventDefault();
-  });
-  document.addEventListener('dblclick', e => {
-    if (e.target instanceof Element && e.target.closest('.board')) e.preventDefault();
-  });
-  document.addEventListener('pointerdown', e => {
-    const cell = e.target instanceof Element ? e.target.closest('.board .cell') : null;
-    if (!cell) return;
-    if (activePointer !== null && e.pointerId !== activePointer) {
-      e.preventDefault(); e.stopPropagation(); return;
-    }
-    activePointer = e.pointerId;
-    e.preventDefault();
-    try { cell.setPointerCapture(e.pointerId); } catch (_) {}
-  }, true);
-  const release = e => { if (e.pointerId === activePointer) activePointer = null; };
-  document.addEventListener('pointerup', release);
-  document.addEventListener('pointercancel', release);
-  /* Anti-duplicação: um HUD/tabuleiro/poderes/cena e um selo por célula. */
-  let queued = false;
-  const dedupe = () => {
-    queued = false;
-    ['.scene', '#app > .hud', '#app > .board', '#app > .powers'].forEach(sel =>
-      document.querySelectorAll(sel).forEach((el, i) => { if (i > 0) el.remove(); }));
-    document.querySelectorAll('.board .cell').forEach(cell =>
-      cell.querySelectorAll('.badge').forEach((badge, i) => { if (i > 0) badge.remove(); }));
-    document.querySelectorAll('.board img').forEach(img => { img.draggable = false; });
   };
-  new MutationObserver(() => {
-    if (!queued) { queued = true; requestAnimationFrame(dedupe); }
-  }).observe(document.body, { childList: true, subtree: true });
-  lock();
-})();
+  board.addEventListener('pointerdown', (e) => {
+    if (!G || G.busy || G.over) return;
+    const cell = e.target.closest('.cell'); if (!cell) return;
+    const i = +cell.dataset.i;
+    if (!movable(G.board[i])) { toast('🔒 Peça travada: combine frutas ao lado para quebrar a cobertura.'); return; }
+    e.preventDefault(); measure();
+    drag = { i, j: -1, x: e.clientX, y: e.clientY, id: e.pointerId, committed: false };
+    try { board.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  board.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    e.preventDefault(); lastEvent = e;
+    if (!raf) raf = requestAnimationFrame(applyPreview);
+  }, { passive: false });
+  const finish = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const wasDrag = Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 10;
+    const i = drag.i; clearPreview(); drag = null;
+    if (raf) cancelAnimationFrame(raf), raf = 0;
+    if (!wasDrag && e.type === 'pointerup') handleTap(i);
+  };
+  board.addEventListener('pointerup', finish);
+  board.addEventListener('pointercancel', finish);
+  board.addEventListener('click', (e) => { // teclado (Enter/Espaço)
+    if (e.detail !== 0 || !G || G.busy) return;
+    const cell = e.target.closest('.cell'); if (cell) handleTap(+cell.dataset.i);
+  });
+}
+function handleTap(i) {
+  if (!G || G.busy || G.over) return;
+  if (!movable(G.board[i])) { toast('🔒 Peça travada pela cobertura.'); return; }
+  if (G.selected === i) { G.selected = -1; renderCell(i); return; }
+  if (G.selected >= 0 && neighbors(G.selected).includes(i)) { const a = G.selected; trySwap(a, i); return; }
+  const old = G.selected; G.selected = i;
+  if (old >= 0) renderCell(old);
+  renderCell(i);
+}
+
+/* ---------- Modal / ajuda ---------- */
+function showModal(html) { $('#modalBody').innerHTML = html; $('#modal').classList.remove('hidden'); }
+function closeModal() { $('#modal').classList.add('hidden'); }
+function showHelp() {
+  showModal('<div class="modal-emoji">🍓</div><h2>Como jogar</h2><div class="help">' +
+    '<p>👆 <b>Arraste</b> uma fruta para trocar com a vizinha e alinhar 3 ou mais.</p>' +
+    '<p>🎯 Cumpra <b>os dois objetivos</b>: colheita da fruta indicada <b>e</b> pontos, antes de acabarem as jogadas. Fase 1: <b>38 morangos + 12.000 pontos em 24 jogadas</b>.</p>' +
+    '<p>🧊🫧🍫 <b>Gelo, chiclete e chocolate</b> cobrem a fruta em camadas numeradas e <b>travam a peça</b>. Combine frutas <b>ao lado</b> para tirar 1 camada por combinação.</p>' +
+    '<p>🌿 <b>Capim</b> fica sob a fruta: combine sobre ele para limpar.</p>' +
+    '<p>🍬 A <b>máquina de chiclete</b> recobre uma fruta <b>a cada 3 jogadas</b>. Combine ao lado dela para quebrá-la (resistência numerada).</p>' +
+    '<p>🌧️ Da <b>fase 9</b>, a <b>Chuva de poder</b> colhe 14 frutas de uma vez, uma vez por fase.</p></div>' +
+    '<div class="modal-actions"><button type="button" class="primary" data-action="close">Entendi ▶</button></div>');
+}
+
+/* ---------- PWA: instalação, atualização e tela acesa ---------- */
+async function requestWake() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {} }
+function releaseWake() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && G && !G.over) requestWake(); });
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; const b = $('#installBtn'); if (b) b.classList.remove('hidden'); });
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !sessionStorage.getItem('doce-pomar-updated-v11')) {
+      sessionStorage.setItem('doce-pomar-updated-v11', '1'); location.reload();
+    }
+  });
+}
+buildUI();
+showMap();
+window.DocePomar = { version: VERSION, levelConfig, startLevel, getState: () => G };
