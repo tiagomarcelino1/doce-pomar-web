@@ -1,11 +1,11 @@
-// Doce Pomar (TM DEV) — cache offline do PWA, versão 11.
+// Doce Pomar (TM DEV) — cache offline do PWA, versão 12.
 // Rede primeiro para HTML/JS/CSS/manifest; cache como reserva offline.
-const CACHE = 'doce-pomar-v11';
+const CACHE = 'doce-pomar-v12';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=11',
-  './app.js?v=11',
+  './styles.css?v=12',
+  './app.js?v=12',
   './manifest.webmanifest',
   './icon.svg',
   './apple-touch-icon.png',
