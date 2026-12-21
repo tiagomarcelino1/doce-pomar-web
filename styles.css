@@ -111,3 +111,39 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (max-height:700px){#board{--board:min(calc(100vw - 10px),calc(100dvh - 266px),600px)}.icon-btn{width:42px;height:42px}.hud-title strong{font-size:19px}.moves-box strong{font-size:23px}.obj-icon{width:34px;height:34px}.objective strong{font-size:15px}.chips{min-height:25px}.power{padding:9px 6px}}
 @media (orientation:landscape) and (max-height:560px){.objectives{position:absolute;left:8px;top:70px;width:210px;grid-template-columns:1fr}.chips{display:none}#board{--board:min(calc(100vw - 250px),calc(100dvh - 128px),600px)}.game-actions{width:min(520px,calc(100vw - 240px));margin-left:auto}}
 @media (max-width:380px){.brand-fruit{width:44px;height:44px}.brand h1{font-size:25px}.brand p{font-size:11px}.pill{padding:7px 8px;font-size:13px}.moves-box{min-width:64px}.hud-title strong{font-size:19px}.obj-icon{width:34px;height:34px}.power{font-size:14px}} @media (prefers-reduced-motion:reduce){.node.current,.moves-box.low,.cell.hint{animation:none}}
+
+/* ---------- v13: poderes de combinação ---------- */
+#board{position:relative}
+.cell.sp{box-shadow:inset 0 0 0 3px #fff,0 0 14px #fde047aa;z-index:3}
+.cell.sp::after{content:"";position:absolute;inset:4%;border-radius:22%;z-index:3;pointer-events:none}
+.cell.sp-line-h::after{background:repeating-linear-gradient(0deg,transparent 0 16%,#ffffffd9 16% 30%,transparent 30% 46%)}
+.cell.sp-line-v::after{background:repeating-linear-gradient(90deg,transparent 0 16%,#ffffffd9 16% 30%,transparent 30% 46%)}
+.cell.sp-bomb{background:radial-gradient(circle at 35% 28%,#fde68a,#f59e0b 55%,#b45309)}
+.cell.sp-bomb::after{border:3px dashed #7c2d12;animation:bomb-pulse .7s ease-in-out infinite alternate}
+@keyframes bomb-pulse{from{transform:scale(.94)}to{transform:scale(1.03)}}
+.cell.sp-rainbow{background:conic-gradient(#f43f5e,#f59e0b,#fde047,#22c55e,#38bdf8,#a855f7,#f43f5e);animation:rainbow-spin 3.2s linear infinite}
+@keyframes rainbow-spin{to{filter:hue-rotate(360deg)}}
+.rainbow-fruit{display:grid;place-items:center;font-size:clamp(26px,8vw,52px);text-shadow:0 3px 8px #0007}
+.power-badge{position:absolute;top:-5px;left:-5px;z-index:9;min-width:24px;height:24px;padding:0 4px;display:grid;place-items:center;border-radius:999px;background:#fff;border:2px solid #f59e0b;color:#92400e;font-size:14px;font-weight:1000;box-shadow:0 3px 8px #0005;pointer-events:none}
+.cell.sp-rainbow .power-badge{border-color:#a855f7}
+.cell.power-born{animation:power-born .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes power-born{0%{transform:scale(.4) rotate(-14deg)}60%{transform:scale(1.22) rotate(6deg)}100%{transform:scale(1)}}
+#fxLayer{position:absolute;inset:0;z-index:15;pointer-events:none;overflow:visible}
+.fx-beam{position:absolute;border-radius:999px;background:linear-gradient(90deg,transparent,#fff 18%,#fde047 50%,#fff 82%,transparent);box-shadow:0 0 18px #fde047,0 0 42px #f59e0b;animation:fx-beam .55s ease-out forwards}
+.fx-h{left:-4%;right:-4%;height:12px;transform:translateY(-50%)}
+.fx-v{top:-4%;bottom:-4%;width:12px;transform:translateX(-50%);background:linear-gradient(180deg,transparent,#fff 18%,#fde047 50%,#fff 82%,transparent)}
+@keyframes fx-beam{0%{opacity:0;scale:.6}25%{opacity:1;scale:1.15}100%{opacity:0;scale:1}}
+.fx-blast{position:absolute;width:37.5%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff 0 12%,#fde047 30%,#f97316 58%,transparent 72%);box-shadow:0 0 44px #f97316;animation:fx-blast .6s ease-out forwards}
+.fx-blast-big{width:62.5%}
+@keyframes fx-blast{0%{opacity:0;scale:.35}30%{opacity:1}100%{opacity:0;scale:1.25}}
+.fx-flash{position:absolute;inset:-6%;border-radius:28px;background:linear-gradient(120deg,#f43f5e88,#fde04788,#22c55e88,#38bdf888,#a855f788);animation:fx-flash .65s ease-out forwards}
+@keyframes fx-flash{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+/* Chuva de poder: camada fixa descendo a TELA TODA (fase 10+) */
+#rainLayer{position:fixed;inset:0;z-index:55;overflow:hidden;pointer-events:none}
+#rainLayer i{top:-14vh;width:5px;height:52px;background:linear-gradient(180deg,transparent,#7dd3fc 55%,#e0f2fe);animation-name:power-rain;animation-timing-function:linear;animation-iteration-count:infinite}
+#rainLayer span{position:absolute;top:-14vh;line-height:1;filter:drop-shadow(0 4px 8px #0006);animation:power-rain linear infinite}
+@keyframes power-rain{0%{transform:translate3d(0,-14vh,0) rotate(-8deg);opacity:0}8%{opacity:1}88%{opacity:1}100%{transform:translate3d(var(--sway,0),118dvh,0) rotate(14deg);opacity:0}}
+#powerBanner{position:fixed;z-index:56;left:50%;top:16dvh;transform:translate(-50%,-30px) scale(.8);padding:14px 24px;border-radius:999px;border:3px solid #fff;background:linear-gradient(90deg,#0369a1,#38bdf8,#a855f7);color:#fff;font-size:clamp(22px,6vw,40px);font-weight:1000;letter-spacing:.02em;text-shadow:0 2px 0 #0006;box-shadow:0 14px 40px #0007;opacity:0;pointer-events:none;white-space:nowrap}
+#powerBanner.show{animation:power-banner 2.4s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes power-banner{0%{opacity:0;transform:translate(-50%,-40px) scale(.7)}18%{opacity:1;transform:translate(-50%,0) scale(1.06)}30%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,26px) scale(.96)}}
+@media (prefers-reduced-motion:reduce){.cell.sp-rainbow,.cell.sp-bomb::after{animation:none}#rainLayer i,#rainLayer span{animation-duration:2.6s!important}}
