@@ -492,3 +492,16 @@ body, #app, .scene { height: 100lvh; max-height: none; }
   .power { padding: 3px 2px; }
   .row .btn { padding: 6px 14px; }
 }
+/* Performance: GPU so na fruta arrastada/vizinha; sem 64 camadas permanentes,
+   sem blur/sombra cara no toque. Visual e tela travada mantidos. */
+.cell { transform: none; }
+.fruit { transform: translate3d(0, 0, 0); }
+.cell.dragging, .cell.drag-neighbor { overflow: visible; contain: none; z-index: 6; }
+.cell.dragging { z-index: 7; }
+.cell.dragging .fruit, .cell.drag-neighbor .fruit { transition: none !important; will-change: transform; filter: none !important; }
+@media (hover: none) {
+  .hud, .board, .powers, .objectives { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .fruit svg, .cloud { filter: none !important; }
+  .board { box-shadow: 0 10px 24px rgba(60, 35, 10, .28), inset 0 2px 0 rgba(255,255,255,.35); }
+  .cell { box-shadow: inset 0 -3px 0 rgba(0,0,0,.14); }
+}
