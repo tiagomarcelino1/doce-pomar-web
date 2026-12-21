@@ -4,7 +4,9 @@ Versão web PWA jogável, instalável e offline do Doce Pomar, por TM DEV.
 
 **Jogar:** https://tiagomarcelino1.github.io/doce-pomar-web/
 
-## Versão 12 (corrige espaços vazios após combinação; base v11 aprovada)  - **Gravidade/refill/cascata**: a classe `clearing` (animação que termina em `opacity: 0`) nunca era removida e o cache de renderização reutilizava a célula quando a fruta nova era igual à removida, deixando a fruta invisível. Agora `clearing` é removido, a assinatura da célula é invalidada, a gravidade repõe também o trecho abaixo de obstáculo/máquina, o refill é total e todas as frutas que caem ou entram animam a queda — sem espaços vazios.
+## Versão 12 (corrige espaços vazios após combinação; base v11 aprovada)
+
+- **Gravidade/refill/cascata**: a classe `clearing` (animação que termina em `opacity: 0`) nunca era removida e o cache de renderização reutilizava a célula quando a fruta nova era igual à removida, deixando a fruta invisível. Agora `clearing` é removido, a assinatura da célula é invalidada, a gravidade repõe também o trecho abaixo de obstáculo/máquina, o refill é total e todas as frutas que caem ou entram animam a queda — sem espaços vazios.
 
 - **Frutas 3D glossy grandes**, preenchendo a célula e a tela (tabuleiro 8×8 responsivo, safe-area).
 - **Mapa de 500 fases em 10 regiões** (50 fases por região), com estrelas, cadeados e progresso salvo no aparelho — inclusive migração do progresso da versão anterior.
