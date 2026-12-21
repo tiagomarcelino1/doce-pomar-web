@@ -57,11 +57,11 @@ function levelConfig(n) {
     target: (n - 1) % types,
     moves,
     harvest: n === 1 ? 38 : 28 + Math.min(22, Math.floor((n - 1) / 10)) + (n % 5 === 0 ? 5 : 0),
-    score: n === 1 ? 12000 : Math.round((moves * 520 + (n - 1) * 35) / 500) * 500,
-    ice: n >= 2 ? Math.min(10, 2 + Math.ceil(n / 4)) : 0,
-    grass: n >= 3 ? Math.min(16, 4 + Math.ceil(n / 3)) : 0,
-    gum: n >= 4 ? Math.min(9, 1 + Math.ceil(n / 5)) : 0,
-    chocolate: n >= 5 ? Math.min(9, 1 + Math.ceil(n / 6)) : 0,
+    score: n === 1 ? 12000 : Math.round((moves * 430 + (n - 1) * 35) / 500) * 500,
+    ice: n >= 2 ? Math.min(8, 2 + Math.ceil(n / 4)) : 0,
+    grass: n >= 3 ? Math.min(14, 4 + Math.ceil(n / 3)) : 0,
+    gum: n >= 4 ? Math.min(7, 1 + Math.ceil(n / 5)) : 0,
+    chocolate: n >= 5 ? Math.min(7, 1 + Math.ceil(n / 6)) : 0,
     machines: n >= 7 ? (n >= 150 ? 2 : 1) : 0,
     rain: n >= 9,
   };
@@ -351,7 +351,7 @@ async function resolveBoard() {
 }
 async function clearCells(set, cascade) {
   const cfg = G.cfg;
-  let gained = set.size * 200 * cascade + Math.max(0, set.size - 3) * 300;
+  let gained = set.size * 120 * cascade + Math.max(0, set.size - 3) * 200;
   let picked = 0;
   set.forEach((i) => { if (G.board[i].f === cfg.target) picked++; });
   G.score += gained; G.harvest += picked;
