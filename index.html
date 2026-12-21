@@ -2,10 +2,11 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Tela travada: sem zoom nem rolagem da página durante o jogo. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Doce Pomar — TM DEV</title>
-  <meta name="description" content="Doce Pomar, jogo match-3 de frutas da TM DEV. Jogue offline, instale na tela inicial e avance pelas fases.">
-  <meta name="theme-color" content="#2e9e5b">
+  <meta name="description" content="Doce Pomar: match-3 de frutas 3D glossy com 500 fases em regiões, gelo, chiclete, chocolate, capim, máquina de chiclete e chuva de poder. Jogue offline e instale na tela inicial.">
+  <meta name="theme-color" content="#16a34a">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
@@ -14,12 +15,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Doce Pomar">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <main id="app" aria-live="polite"></main>
   <noscript>Ative o JavaScript para jogar Doce Pomar.</noscript>
-  <script src="app.js?v=9" defer></script>
-  <script src="effects.js?v=9" defer></script>
+  <script src="app.js?v=11" defer></script>
 </body>
 </html>
