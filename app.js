@@ -1,9 +1,9 @@
 'use strict';
-/* Doce Pomar — TM DEV · PWA v11 (protótipo match-3 aprovado)
+/* Doce Pomar — TM DEV · PWA v12 (protótipo match-3 aprovado)
    Frutas 3D glossy grandes, mapa de 500 fases em regiões, obstáculos em
    camadas numeradas travando a peça coberta, capim, máquina de chiclete
    que recobre a cada 3 jogadas e chuva de poder a partir da fase 9. */
-const ROWS = 8, COLS = 8, TOTAL_LEVELS = 500, VERSION = 11;
+const ROWS = 8, COLS = 8, TOTAL_LEVELS = 500, VERSION = 12;
 const SAVE_KEY = 'doce-pomar-save-v11';
 const OLD_SAVE_KEY = 'doce-pomar-save-v1';
 const $ = (s, el) => (el || document).querySelector(s);
@@ -281,7 +281,7 @@ const OBS_LABEL = { ice: ['🧊', 'Gelo'], gum: ['🫧', 'Chiclete'], chocolate:
 function renderCell(i) {
   const cell = G.board[i];
   const sig = [cell.f, cell.obs, cell.layer, cell.grass, cell.machine, G.selected === i].join('|');
-  if (sig === cellSig[i]) return; // só redesenha célula que mudou
+  if (sig === cellSig[i]) { if (cell.f >= 0) cellEls[i].classList.remove('clearing'); return; } // só redesenha célula que mudou
   cellSig[i] = sig;
   const el = cellEls[i];
   el.className = 'cell' + (G.selected === i ? ' selected' : '') + (cell.obs ? ' locked' : '');
@@ -361,10 +361,10 @@ async function clearCells(set, cascade) {
   updateHUD();
   await sleep(185);
   set.forEach((i) => { G.board[i].f = -1; });
-  gravity(); renderBoard();
-  set.forEach((i) => cellEls[i].classList.add('drop'));
+  gravity(); set.forEach(i => { cellEls[i].classList.remove('clearing'); cellSig[i] = ''; }); renderBoard();
+  lastMoved.forEach((i) => cellEls[i].classList.add('drop')); set.forEach((i) => cellEls[i].classList.add('drop'));
   await sleep(165);
-  cellEls.forEach((el) => el.classList.remove('drop'));
+  cellEls.forEach((el) => el.classList.remove('drop', 'clearing'));
   updateHUD();
 }
 function damageNeighbors(set) {
@@ -378,20 +378,20 @@ function damageNeighbors(set) {
     setTimeout(() => cellEls[j].classList.remove('hit'), 260);
   });
 }
-function gravity() {
+/* v12: gravidade por trecho (também abaixo de obstáculo/máquina) + refill total; 'clearing' é removido e cellSig invalidado, senão fruta igual à removida voltava invisível (opacity:0) e parecia espaço vazio. */ let lastMoved = new Set(); function gravity() { lastMoved = new Set(); const moved = lastMoved;
   // Peça coberta/máquina é fixa: frutas caem só dentro do trecho livre da coluna.
   for (let c = 0; c < COLS; c++) {
     let write = ROWS - 1;
     for (let r = ROWS - 1; r >= 0; r--) {
       const cell = G.board[idx(r, c)];
-      if (cell.obs || cell.machine) { write = r - 1; continue; }
+      if (cell.obs || cell.machine) { for (let k = write; k > r; k--) { const t = G.board[idx(k, c)]; if (t.f < 0) { t.f = weightedFruit(G.cfg); moved.add(idx(k, c)); } } write = r - 1; continue; }
       if (cell.f >= 0) {
-        if (write !== r) { G.board[idx(write, c)].f = cell.f; cell.f = -1; }
+        if (write !== r) { G.board[idx(write, c)].f = cell.f; cell.f = -1; moved.add(idx(write, c)); }
         write--;
       }
     }
   }
-  for (const cell of G.board) if (!cell.obs && !cell.machine && cell.f < 0) cell.f = weightedFruit(G.cfg);
+  G.board.forEach((cell, i) => { if (!cell.obs && !cell.machine && cell.f < 0) { cell.f = weightedFruit(G.cfg); moved.add(i); } });
 }
 function machineTick() {
   const machines = G.board.map((c, i) => c.machine ? i : -1).filter((i) => i >= 0);
