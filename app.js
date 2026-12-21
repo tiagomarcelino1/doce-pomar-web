@@ -28,7 +28,8 @@ const SAVE_KEY = 'doce-pomar-save-v1';
 const app = document.getElementById('app');
 let deferredInstallPrompt = null;
 let save = loadSave();
-let game = null;
+let game = null; let boardCache = null;
+// tabuleiro reutilizado entre renders (sem recriar 64 celulas/listeners)
 
 function loadSave() {
   const fallback = { coins: 150, highestUnlocked: 1, stars: [0,0,0,0,0,0], best: [0,0,0,0,0,0],
@@ -195,8 +196,9 @@ function renderGame(message) {
     hud.append(el(`<div>${progress >= o.target ? '✓' : '•'} ${objectiveText(o)}: ${progress}/${o.target}</div>`));
   }
   app.append(hud);
-  const board = el('<div class="board" aria-label="Tabuleiro 8 por 8"></div>');
-  for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) board.append(renderCell(x, y));
+  const board = boardCache && boardCache.children.length === W * H ? boardCache : (boardCache = el('<div class="board" aria-label="Tabuleiro 8 por 8"></div>'));
+  if (board.children.length) { let i = 0; for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) paintCell(board.children[i++], x, y); }
+  else for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) board.append(renderCell(x, y));
   app.append(board);
   app.append(el(`<div class="message" role="status">${message || ''}</div>`));
   const powers = el('<div class="powers"></div>');
@@ -212,13 +214,19 @@ function renderGame(message) {
   app.append(row); app.append(footer());
 }
 
-function renderCell(x, y) {
+function paintCell(b, x, y) {
   const cell = game.cells[x][y];
+  const sig = cell.fruit + '|' + (cell.special || '') + '|' + cell.ice + '|' + cell.gum + '|' + (game.selected && game.selected.x === x && game.selected.y === y ? 1 : 0);
+  if (b.dataset.sig === sig) return b;
+  b.dataset.sig = sig;
   const classes = ['cell'];
   if ((x + y) % 2) classes.push('alt');
   if (cell.ice > 0) classes.push('ice'); else if (cell.gum > 0) classes.push('gum');
   if (game.selected && game.selected.x === x && game.selected.y === y) classes.push('selected');
-  const b = el(`<button class="${classes.join(' ')}" aria-label="Casa ${x + 1}, ${y + 1}"></button>`);
+  b.className = classes.join(' ');
+  b.setAttribute('aria-label', 'Casa ' + (x + 1) + ', ' + (y + 1));
+  b.style.transform = '';
+  b.textContent = '';
   if (cell.fruit >= 0 || cell.special === 'rainbow') {
     const fruit = cell.special === 'rainbow'
       ? { glyph: '✦', color: 'conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)' }
@@ -229,15 +237,60 @@ function renderCell(x, y) {
   if (badge) b.append(el(`<span class="badge">${badge}</span>`));
   if (cell.ice > 0) b.append(el(`<span class="layers">G${cell.ice}</span>`));
   else if (cell.gum > 0) b.append(el(`<span class="layers">C${cell.gum}</span>`));
-  let down = null;
-  b.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
-  b.addEventListener('pointerup', (e) => {
-    if (!down) return;
-    const dx = e.clientX - down.x, dy = e.clientY - down.y; down = null;
-    if (Math.hypot(dx, dy) < 24) { tapCell(x, y); return; }
-    const dir = Math.abs(dx) > Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: dy < 0 ? 1 : -1 };
-    trySwap({ x, y }, { x: x + dir.x, y: y + dir.y });
+  return b;
+}
+function renderCell(x, y) {
+  const b = el('<button class="cell" aria-label="Casa ' + (x + 1) + ', ' + (y + 1) + '"></button>');
+  paintCell(b, x, y);
+  // Arrasto imediato: fruta segue o dedo (transform GPU via rAF) e a troca
+  // dispara ja no pointermove ao passar de 12px, sem esperar soltar.
+  let drag = null;
+  const resetDrag = () => {
+    if (!drag) return;
+    if (drag.raf) cancelAnimationFrame(drag.raf);
+    const f = b.querySelector('.fruit'); if (f) f.style.transform = '';
+    if (drag.neighbor) { const nf = drag.neighbor.querySelector('.fruit'); if (nf) nf.style.transform = ''; drag.neighbor.classList.remove('drag-neighbor'); }
+    b.classList.remove('dragging');
+    drag = null;
+  };
+  b.addEventListener('pointerdown', (e) => {
+    if (!game || game.busy || game.finished) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, raf: 0, done: false, neighbor: null, size: b.offsetWidth || 44, tapOnly: game.armedPower !== null };
+    try { b.setPointerCapture(e.pointerId); } catch {}
+    if (!drag.tapOnly) { b.classList.add('dragging'); const f = b.querySelector('.fruit'); if (f) f.style.transform = 'translate3d(0,0,0) scale(1.12)'; }
   });
+  b.addEventListener('pointermove', (e) => {
+    if (!drag || drag.done || drag.tapOnly || e.pointerId !== drag.id) return;
+    let dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0;
+    const lim = drag.size;
+    dx = Math.max(-lim, Math.min(lim, dx)); dy = Math.max(-lim, Math.min(lim, dy));
+    drag.dx = dx; drag.dy = dy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) >= 12) {
+      const dir = dx ? { x: Math.sign(dx), y: 0 } : { x: 0, y: dy < 0 ? 1 : -1 };
+      const tx = x + dir.x, ty = y + dir.y;
+      if (inside(tx, ty)) { drag.done = true; resetDrag(); trySwap({ x, y }, { x: tx, y: ty }); return; }
+    }
+    if (!drag.raf) drag.raf = requestAnimationFrame(() => {
+      if (!drag) return; drag.raf = 0;
+      const f = b.querySelector('.fruit');
+      if (f) f.style.transform = 'translate3d(' + drag.dx + 'px,' + drag.dy + 'px,0) scale(1.12)';
+      const dir = drag.dx ? { x: Math.sign(drag.dx), y: 0 } : drag.dy ? { x: 0, y: drag.dy < 0 ? 1 : -1 } : null;
+      const board = b.parentElement;
+      const nb = dir && board && inside(x + dir.x, y + dir.y) ? board.children[(H - 1 - (y + dir.y)) * W + (x + dir.x)] : null;
+      if (drag.neighbor && drag.neighbor !== nb) { const nf = drag.neighbor.querySelector('.fruit'); if (nf) nf.style.transform = ''; drag.neighbor.classList.remove('drag-neighbor'); }
+      drag.neighbor = nb || null;
+      if (nb) { nb.classList.add('drag-neighbor'); const nf = nb.querySelector('.fruit'); if (nf) nf.style.transform = 'translate3d(' + (-drag.dx * 0.85) + 'px,' + (-drag.dy * 0.85) + 'px,0)'; }
+    });
+  }, { passive: true });
+  b.addEventListener('pointerup', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dist = Math.hypot(e.clientX - drag.x, e.clientY - drag.y), done = drag.done;
+    resetDrag();
+    if (!done && dist < 12) tapCell(x, y);
+  });
+  b.addEventListener('pointercancel', resetDrag);
+  b.addEventListener('click', (e) => { if (e.detail === 0) tapCell(x, y); });
   return b;
 }
 
@@ -247,7 +300,16 @@ function tapCell(x, y) {
   if (game.selected && Math.abs(game.selected.x - x) + Math.abs(game.selected.y - y) === 1) {
     trySwap(game.selected, { x, y }); return;
   }
-  game.selected = { x, y }; renderGame('Toque numa fruta vizinha para trocar.');
+  game.selected = { x, y };
+  // Selecao sem re-render: so alterna a classe nas celulas envolvidas.
+  if (boardCache && boardCache.children.length === W * H) {
+    boardCache.querySelectorAll('.cell.selected').forEach((c) => { c.classList.remove('selected'); if (c.dataset.sig) c.dataset.sig = c.dataset.sig.replace(/\|1$/, '|0'); });
+    const cellEl = boardCache.children[(H - 1 - y) * W + x];
+    cellEl.classList.add('selected');
+    if (cellEl.dataset.sig) cellEl.dataset.sig = cellEl.dataset.sig.replace(/\|0$/, '|1');
+    const msgEl = document.querySelector('.message');
+    if (msgEl) msgEl.textContent = 'Toque numa fruta vizinha para trocar.';
+  } else renderGame('Toque numa fruta vizinha para trocar.');
 }
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -255,7 +317,7 @@ async function trySwap(a, b) {
   if (!game || game.busy || game.finished || !inside(b.x, b.y)) return;
   if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== 1) return;
   game.busy = true; game.selected = null; game.lastSwap = b;
-  swapCells(game.cells, a, b); renderGame(''); await sleep(160);
+  swapCells(game.cells, a, b); renderGame(''); await sleep(105);
   const ca = game.cells[a.x][a.y], cb = game.cells[b.x][b.y];
   const rainbow = ca.special === 'rainbow' || cb.special === 'rainbow';
   const bothSpecial = ca.special && cb.special;
@@ -275,7 +337,7 @@ async function trySwap(a, b) {
   } else if (findMatches(game.cells).length > 0) {
     game.moves--; await resolveMatches(1);
   } else {
-    swapCells(game.cells, a, b); renderGame('Essa troca não forma combinação.'); await sleep(160);
+    swapCells(game.cells, a, b); renderGame('Essa troca não forma combinação.'); await sleep(105);
   }
   game.busy = false; afterTurn();
 }
@@ -331,7 +393,7 @@ async function resolveMatches(cascade) {
       message = createType === 'rainbow' ? 'Fruta arco-íris criada!' :
         createType === 'bomb' ? 'Bomba de pomar criada!' : 'Fruta listrada criada!';
     }
-    gravityAndRefill(); renderGame(message); await sleep(220);
+    gravityAndRefill(); renderGame(message); await sleep(140);
     cascade++;
   }
 }
@@ -341,11 +403,11 @@ function pickCreate(group) {
 }
 async function clearAndCascade(clear, cascade) {
   expandTriggered(clear); await clearCells(clear, cascade);
-  gravityAndRefill(); renderGame('Explosão!'); await sleep(220);
+  gravityAndRefill(); renderGame('Explosão!'); await sleep(140);
   await resolveMatches(cascade + 1);
 }
 async function clearCells(clear, cascade) {
-  await sleep(140);
+  await sleep(90);
   const damaged = new Set();
   for (const k of clear) {
     const p = parseKey(k), cell = game.cells[p.x][p.y];
