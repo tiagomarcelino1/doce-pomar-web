@@ -135,7 +135,7 @@ function buildUI() {
   app.addEventListener('click', onActionClick);
   $('#continueBtn').addEventListener('click', () => startLevel(Math.min(save.unlocked, TOTAL_LEVELS)));
   $('#installBtn').addEventListener('click', async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $('#installBtn').classList.add('hidden'); });
-  $('#rainBtn').addEventListener('click', rainPower);
+  $('#rainBtn').addEventListener('click', () => rainPower());
   bindDrag(board);
   window.addEventListener('resize', measure, { passive: true });
   // Tela travada: sem rolagem/zoom da página; só o mapa rola por dentro.
@@ -555,7 +555,7 @@ function showHelp() {
     '<p>🧊🫧🍫 <b>Gelo, chiclete e chocolate</b> cobrem a fruta em camadas numeradas e <b>travam a peça</b>. Combine frutas <b>ao lado</b> para tirar 1 camada por combinação.</p>' +
     '<p>🌿 <b>Capim</b> fica sob a fruta: combine sobre ele para limpar.</p>' +
     '<p>🍬 A <b>máquina de chiclete</b> recobre uma fruta <b>a cada 3 jogadas</b>. Combine ao lado dela para quebrá-la (resistência numerada).</p>' +
-    '<p>🌧️ Da <b>fase 9</b>, a <b>Chuva de poder</b> colhe 14 frutas de uma vez, uma vez por fase.</p></div>' +
+    '<p>✨ <b>Poderes de combinação:</b> 4 em linha cria fruta <b>listrada</b> ↔↕ (limpa a linha ou a coluna); formato <b>L/T</b> cria <b>bomba</b> 💣 (explode 3×3); 5 em linha cria <b>arco-íris</b> 🌈 (troque com uma fruta para limpar todas dela). Arraste um especial sobre outro para <b>combinar os poderes</b> numa explosão maior, ou toque duas vezes num especial para ativar.</p><p>🌧️ Da <b>fase 10</b>, a <b>Chuva de poder</b> desce a tela, colhe 14 frutas e deixa 2 poderes no tabuleiro, uma vez por fase.</p></div>' +
     '<div class="modal-actions"><button type="button" class="primary" data-action="close">Entendi ▶</button></div>');
 }
 
