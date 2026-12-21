@@ -242,7 +242,7 @@ renderCell = function (i) {
   if (cell.f === RAINBOW_F) html += '<span class="fruit rainbow-fruit">🌈</span>';
   else if (cell.f >= 0) html += '<span class="fruit">' + FRUIT_SVG[cell.f] + '</span>';
   if (cell.sp) html += '<span class="power-badge" aria-hidden="true">' + POWER_ICON[cell.sp] + '</span>';
-  if (cell.machine) html += '<span class="machine" aria-hidden="true">🏭</span>';
+  if (cell.machine) html += '<span class="machine" aria-hidden="true"><i>🍬</i><small>MÁQUINA</small></span><b class="badge machine-badge" title="Resistência da máquina">' + cell.machine + '</b>';
   else if (cell.obs) html += '<span class="obstacle obs-' + cell.obs + '" aria-hidden="true"><i>' + OBS_LABEL[cell.obs][0] + '</i></span>' +
     (cell.layer > 1 ? '<b class="badge">' + cell.layer + '</b>' : '');
   el.innerHTML = html;
