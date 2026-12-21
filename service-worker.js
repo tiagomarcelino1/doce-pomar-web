@@ -1,13 +1,11 @@
-// Doce Pomar (TM DEV) — cache offline do PWA.
-// Rede primeiro para HTML/JS/CSS/manifest (visual sempre atual),
-// cache como reserva offline; imagens direto do cache.
-const CACHE = 'doce-pomar-v10';
+// Doce Pomar (TM DEV) — cache offline do PWA, versão 11.
+// Rede primeiro para HTML/JS/CSS/manifest; cache como reserva offline.
+const CACHE = 'doce-pomar-v11';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=9',
-  './app.js?v=9',
-  './effects.js?v=9',
+  './styles.css?v=11',
+  './app.js?v=11',
   './manifest.webmanifest',
   './icon.svg',
   './apple-touch-icon.png',
@@ -15,15 +13,13 @@ const ASSETS = [
   './icon-512.png',
   './icon-maskable-512.png',
 ];
-
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(ASSETS.map((asset) => new Request(asset, { cache: 'reload' }))))
+      .then((cache) => cache.addAll(ASSETS.map((a) => new Request(a, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
-
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
@@ -31,7 +27,6 @@ self.addEventListener('activate', (event) => {
       .then(() => self.clients.claim())
   );
 });
-
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
@@ -53,6 +48,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cached) => cached || fetch(event.request))
+    caches.match(event.request, { ignoreSearch: true }).then((c) => c || fetch(event.request))
   );
 });
